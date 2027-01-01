@@ -53,6 +53,9 @@ class ViaFixture:
         self.process=None
         self.port=None
         self.ready=False
+    def extension_options(self):
+        # Test-only hook; default existing fixture remains unchanged.
+        return []
     def start(self,*,require_status=True):
         check(sha256(self.jar)==VIA_SHA,"INPUT official ViaProxy 3.5.1 SHA256="+VIA_SHA)
         self.root.mkdir(mode=0o700,exist_ok=False)
@@ -93,7 +96,7 @@ advanced:
 """)
         config.chmod(0o600)
         command=[str(self.stack.a.java_home/"bin/java"),"-Djava.awt.headless=true",
-                 "-DskipUpdateCheck=true","-Xms128M","-Xmx768M","-jar",str(self.jar),
+                 "-DskipUpdateCheck=true","-Xms128M","-Xmx768M",*self.extension_options(),"-jar",str(self.jar),
                  "config",str(config)]
         env=os.environ.copy(); env["VP_RUN_DIR"]=str(self.root)
         with (self.root/"raw.private.log").open("wb") as log:

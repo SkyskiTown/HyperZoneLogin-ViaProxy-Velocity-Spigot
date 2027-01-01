@@ -11,7 +11,7 @@ from live_viaproxy import ViaFixture
 from live_viaproxy_legacy import LegacyClient
 from legacy_wire_observer import Relay
 
-def probe(stack,via,relay,protocol):
+def probe(stack,via,relay,protocol,*,require_waiting=False):
     initial=len(relay.records())
     client=via.client("FixtureUser") if protocol==778 else LegacyClient(via,protocol)
     with client:
@@ -29,7 +29,7 @@ def probe(stack,via,relay,protocol):
     identity,auth=rec[0]
     print(f"OBSERVE protocol={protocol} uuid_type={identity} auth_request={auth} waiting_play={waiting}",flush=True)
     # Require actual valid observation; do not equate observation with login success.
-    return identity in ("nil","canonical","other") and auth in ("online","offline")
+    return identity in ("nil","canonical","other") and auth in ("online","offline") and (waiting or not require_waiting)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);path_args(p)

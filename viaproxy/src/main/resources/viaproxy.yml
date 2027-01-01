@@ -1,0 +1,5 @@
+name: HZLVPS-LegacyCompatibility
+author: HZLVPS contributors
+version: 0.0.1-experimental
+main: org.hzlvps.viaproxy.LegacyCompatibility
+min-version: 3.5.1
