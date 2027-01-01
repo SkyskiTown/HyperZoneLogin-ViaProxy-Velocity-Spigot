@@ -1,6 +1,6 @@
 # Client protocol inventory and acceptance matrix
 
-**Status: planned, not tested.** Updated on 2027-01-01 after owner confirmed Minecraft 1.0 as the minimum full-release client. Derived from the official ViaVersion 5.13.2 registry included by ViaProxy 3.5.1, plus thirteen pre-Netty release protocol families (1.0–1.6.4) identified by ViaLegacy 3.1.0. This is 67 distinct protocol families (54 modern + 13 legacy), not 67 verified clients. A numeric ID can occur in different protocol families (e.g., legacy 1.4.2 and modern 1.8.x both use 47); distinguish framing and version type. All ten previous mandatory concrete installations remain mandatory, plus 1.0. Where a range covers multiple releases, initially run the specified mandatory version or a representative released client, then record actual patch verification separately, especially if packet behavior differs. No snapshots, Bedrock, April Fools or pre-1.0 versions are implied.
+**Status: partial isolated protocol evidence (0011-B); no full family acceptance.** Updated on 2027-01-01 after owner confirmed Minecraft 1.0 as the minimum full-release client. Derived from the official ViaVersion 5.13.2 registry included by ViaProxy 3.5.1, plus thirteen pre-Netty release protocol families (1.0–1.6.4) identified by ViaLegacy 3.1.0. This is 67 distinct protocol families (54 modern + 13 legacy), not 67 verified clients. A numeric ID can occur in different protocol families (e.g., legacy 1.4.2 and modern 1.8.x both use 47); distinguish framing and version type. All ten previous mandatory concrete installations remain mandatory, plus 1.0. Where a range covers multiple releases, initially run the specified mandatory version or a representative released client, then record actual patch verification separately, especially if packet behavior differs. No snapshots, Bedrock, April Fools or pre-1.0 versions are implied.
 
 Sources:
 - [ViaProxy 3.5.1 build manifest](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/build.gradle), blob d7e812747d5664e7fcf073a4c69b16638cf8cda1.
@@ -23,10 +23,10 @@ Sources:
 | 1.6.1 | 73 (pre-Netty) | Representative released client; patch aliases tracked separately | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
 | 1.6.2 | 74 (pre-Netty) | Representative released client; patch aliases tracked separately | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
 | 1.6.4 | 78 (pre-Netty) | 1.6.4 | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
-| 1.7.2-1.7.5 | 4 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.7.6-1.7.10 | 5 | 1.7.10 | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.8.x | 47 | 1.8.9 | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.9 | 107 | 1.9 | ViaProxy to selected native Velocity protocol | NOT RUN |
+| 1.7.2-1.7.5 | 4 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | PARTIAL: 1.7.2 status/pong only |
+| 1.7.6-1.7.10 | 5 | 1.7.10 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.7.10 status/pong only |
+| 1.8.x | 47 | 1.8.9 | ViaProxy to selected native Velocity protocol | PARTIAL: protocol 47 synthetic actual auth, same-account UUID, world/chunks, help, concurrent and reconnect; full suite open |
+| 1.9 | 107 | 1.9 | ViaProxy to selected native Velocity protocol | PARTIAL: protocol 107 synthetic actual registration, separate UUID, world/chunks, help, concurrent/exit; full suite open |
 | 1.9.1 | 108 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.9.2 | 109 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.9.3-1.9.4 | 110 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -35,8 +35,8 @@ Sources:
 | 1.11.1-1.11.2 | 316 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12 | 335 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12.1 | 338 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | NOT RUN |
+| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.12.2 status/pong only |
+| 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.13 status/pong only |
 | 1.13.1 | 401 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.13.2 | 404 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.14 | 477 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -56,14 +56,14 @@ Sources:
 | 1.17.1 | 756 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.18-1.18.1 | 757 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.18.2 | 758 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.19 | 759 | 1.19.0 (= 1.19) | ViaProxy to selected native Velocity protocol | NOT RUN |
+| 1.19 | 759 | 1.19.0 (= 1.19) | ViaProxy to selected native Velocity protocol | PARTIAL: 1.19.0 status/pong only |
 | 1.19.1-1.19.2 | 760 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.19.3 | 761 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.19.4 | 762 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20-1.20.1 | 763 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.2 | 764 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.3-1.20.4 | 765 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.20.5-1.20.6 | 766 | 1.20.6 | ViaProxy to selected native Velocity protocol | NOT RUN |
+| 1.20.5-1.20.6 | 766 | 1.20.6 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.20.6 status/pong only |
 | 1.21-1.21.1 | 767 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.2-1.21.3 | 768 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.4 | 769 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -75,11 +75,16 @@ Sources:
 | 26.1-26.1.2 | 775 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.2 | 776 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.3 | 777 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | NOT RUN |
+| 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: synthetic native 26.4 actual 17/17 auth/gameplay, 3/3 wire and status; full suite open |
+| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: 26.4.1 status/pong only |
 
 ## Required suite per family
 
 C01: status/ping and login protocol negotiation; C02: unauthenticated waiting area, direct game admission rejection; C03: registration, bad password rejection and successful login; C04: actual backend world spawn and /help, chat/command handling, movement, block interaction, inventory/container interaction and disconnect; C05: authenticated UUID, original verified client address, valid profile properties and persistence; C06: reconnect and same-account data continuity, and verify no pending session leak; C07: malformed, truncated, oversized and wrong-state packets and timeouts; C08: approved secure ingress and no credential leakage; C09: mixed-version concurrency including 1.0 and 1.6.4 with 26.4/26.4.1, identity isolation; C10: case-specific native game semantics and documented unrepresentable modern features on legacy clients. A disconnect before the password check is not an incorrect-password test pass.
 
-Compare real client-visible behavior with the real Spigot state, not just proxy log lines. For each 1.0–1.6.4 family additionally require packet framing (fragment/coalesce), ping, login, encryption boundary and actual chunk/world rendering, entity and metadata, inventories, chat, movement, dimensions, respawn, disconnect/reconnect, sound and block/item mappings where representable. Specifically test the pre-Netty framing classifier, overlapping numeric IDs, each era's authentication capability and the verified protected transport even where native encryption is absent. Prioritize 1.6.4 for the first adapter proof, then extend backward to 1.0 without dropping any previous case. Unsupported mappings must be explicit; never fake a successful world join. For newer clients, translation limitations remain upstream-dependent. Test the exact client version, dependency hashes, source commit, configuration and actual evidence. All cases remain unexecuted for the new implementation.
+Compare real client-visible behavior with the real Spigot state, not just proxy log lines. For each 1.0–1.6.4 family additionally require packet framing (fragment/coalesce), ping, login, encryption boundary and actual chunk/world rendering, entity and metadata, inventories, chat, movement, dimensions, respawn, disconnect/reconnect, sound and block/item mappings where representable. Specifically test the pre-Netty framing classifier, overlapping numeric IDs, each era's authentication capability and the verified protected transport even where native encryption is absent. Prioritize 1.6.4 for the first adapter proof, then extend backward to 1.0 without dropping any previous case. Unsupported mappings must be explicit; never fake a successful world join. For newer clients, translation limitations remain upstream-dependent. Test the exact client version, dependency hashes, source commit, configuration and actual evidence. No complete family acceptance yet. Status-only and synthetic protocol authentication/gameplay are explicitly distinct from installed graphical client, complete C01–C10, secure transport, original-address proof and other required cases.
+
+
+## 0011-B linked actual evidence
+
+All selected status checks passed on both candidates: [4.4.1](results/0011-b-native-4.4.1.md), [4.4.2](results/0011-b-native-4.4.2.md). Actual synthetic legacy protocol auth/world/concurrency: [4.4.1](results/0011-b-legacy-4.4.1.md), [4.4.2](results/0011-b-legacy-4.4.2.md). The adapter only normalizes 47/107 -> 778 in explicit isolated loopback fixture scope; pre-Netty 47 (1.4.2) is not included. Do not mark any alias or family fully tested based on shared packet IDs, status or the synthetic client fixture. 13 pre-Netty families remain blocked on the integrated adapter. Of 67 families, 3 have narrow synthetic login/gameplay evidence, 7 additional families have status-only evidence, and 57 have no such 0011-B evidence (including 13 blocked pre-Netty). These categories do not imply any of the 67 complete C01–C10 suites has passed.
