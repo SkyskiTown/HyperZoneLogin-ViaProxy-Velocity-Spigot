@@ -1,0 +1,10 @@
+# 0012-C6 — 1.20.6 partial actual evidence; unresolved, not accepted
+
+| Candidate | First uninstrumented | Independent sequential uninstrumented | State trace (diagnostic) | Translation trace (diagnostic) |
+|---|---|---|---|---|
+| 4.4.1 | 9/12, exception plus 3 blocked | 9/12, same exception plus 3 blocked | 9/12, same failure | 9/12, same failure |
+| 4.4.2 | 0/12, 1 failed and 11 blocked | 12/12, all passed | NOT RUN | NOT RUN |
+
+All original tests use `4c6cc409458500b2ba0a1f6633c5ae0c12ec9015` and exact unchanged verified dependencies. 4.4.2 repeat exit 0; all other scenario executions exit 1; all component processes stopped with exit 0. Local Python 129/129; public Actions 129/129 on three actual runs. [First outcomes](0012-c6-first-summary.md), [4.4.1 repeat](0012-c6-repeat-4.4.1.md), [4.4.2 repeat](0012-c6-repeat-4.4.2.md), [state trace](0012-c6-state-trace-4.4.1.md), [pre/post trace](0012-c6-translation-boundary-4.4.1.md), [latest public CI](0012-c6-translation-public-ci.md).
+
+4.4.1 actual 766 re-login: 26.4 PLAY packet 125 normally maps to 766 PLAY 108; after native start config 121→105 and ACK, all states CONFIGURATION, incoming 125 reaches ViaVersion and remains 125. Native enum 125 is play SYSTEM_CHAT, not config. No payload captured; exact sender/call site not yet proven. HZL's command result send follows verification completion, a specific static candidate; verify native encoder, HZL bridge and Velocity connection call site. Separate 4.4.2 initial configuration stall unreproduced in sequential control, not disproven. Keep both candidates, original binaries and own 0012-B unchanged; no silent suppression, no auth weakening, no production. Next C6A: native-side state/type/call-site evidence, proper handling of phase transition, repeat no-debug full 12-case suite across both candidate stacks including repeat runs, then cross-version and remaining families. Seven previously dual-candidate narrow successes; 766 attempted partial only, 779 preauth only; full 67-family gates remain open. Last successful dual-candidate stage 0012-C5.
