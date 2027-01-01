@@ -153,6 +153,8 @@ forwarding-secret-file = "forwarding.secret"
 [servers]
 test-backend = "127.0.0.1:{self.bp}"
 try = ["test-backend"]
+[forced-hosts]
+"localhost" = ["test-backend"]
 [advanced]
 compression-threshold = -1
 login-ratelimit = 0
@@ -192,7 +194,9 @@ v-server {{
             self.processes.append((process,stop))
         deadline=time.monotonic()+160
         while time.monotonic()<deadline:
-            if any(p.poll() is not None for p,_ in self.processes): break
+            if any(p.poll() is not None for p,_ in self.processes):
+                code=[p.poll() for p,_ in self.processes]
+                raise RuntimeError("early process exit: Spigot="+str(code[0])+", Velocity="+str(code[1]))
             bl,vl=self.logs()
             if ("HZLVPS backend guard installed before accept" in bl and "Done (" in bl
                 and "Experimental admission proof responder initialized" in vl and "OfflineSubModule" in vl
