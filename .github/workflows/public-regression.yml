@@ -1,0 +1,40 @@
+name: Public Java 25 core and Velocity regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - 'velocity/**'
+      - 'scripts/test-forwarding-core.sh'
+      - 'scripts/test-velocity-admission.sh'
+      - 'scripts/ci-public-regression.sh'
+      - '.github/workflows/public-regression.yml'
+permissions:
+  contents: read
+concurrency:
+  group: public-regression-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout immutable tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify source identity before testing
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Test exact pinned Java and official proxy artifacts
+        env:
+          CI_OUTPUT_DIR: ${{ runner.temp }}/hzlvps-public-results
+        run: bash scripts/ci-public-regression.sh
+      - name: Preserve own JARs and test summaries (never upstream jars)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: original-regression-results-${{ github.sha }}
+          path: ${{ runner.temp }}/hzlvps-public-results/
+          if-no-files-found: warn
+          retention-days: 14

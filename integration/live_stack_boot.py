@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Start the exact real HZL, Velocity and original Spigot on loopback.
+No public listener, no third-party jar or secret publication, no simulated auth claim.
+"""
+import argparse
+import hashlib
+import json
+import pathlib
+import secrets
+import shutil
+import socket
+import struct
+import subprocess
+import time
+import uuid
+import zipfile
+
+from prepare_hzl_runtime import HZL_SHA, sha256, verify_cache
+
+SPIGOT_SHA = "bb3e5642c9b4b4fcd06e6e4bdb921d7078dae7fe81e308ecb964cf2cfe856cd5"
+VELOCITY_SHA = {
+    "4.4.1": "b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78",
+    "4.4.2": "14b79bd5d7fb75217d5933ba5582e41b4dcaf67a16e428c6969970430a214b7d"}
+OWN_VELOCITY_SHA = "cadbe24e75402667878076926486a55651b71809d739b31dafd6b3c99e13f67f"
+OWN_SPIGOT_SHA = "5e4f1877b6a01b3e75405cc0d1d4c02bd25ea6a7ecc817cefedc2be16cfefca9"
+NAME = "FixtureUser"
+UUID = uuid.UUID(bytes=hashlib.md5(("OfflinePlayer:"+NAME).encode()).digest(),version=3)
+PROTOCOL = 778
+
+def check(condition, label):
+    if not condition: raise RuntimeError(label)
+    print("PASS " + label, flush=True)
+
+def vint(n):
+    result=bytearray()
+    while n>=128: result.append((n&127)|128); n>>=7
+    result.append(n); return bytes(result)
+
+def string(s):
+    b=s.encode(); return vint(len(b))+b
+
+def exact(sock,n):
+    b=bytearray()
+    while len(b)<n:
+        part=sock.recv(n-len(b))
+        if not part: raise EOFError()
+        b+=part
+    return bytes(b)
+
+def read_vint(sock):
+    v=0
+    for i in range(5):
+        b=exact(sock,1)[0]; v|=(b&127)<<(i*7)
+        if b<128: return v
+    raise ValueError("long varint")
+
+def packet(sock,body):
+    sock.sendall(vint(len(body))+body)
+
+def status(port):
+    with socket.create_connection(("127.0.0.1",port),timeout=5) as s:
+        packet(s,b"\0"+vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\1")
+        packet(s,b"\0")
+        length=read_vint(s)
+        if not 0<length<1048576: raise ValueError("status frame")
+        if exact(s,1)!=b"\0": raise ValueError("status packet id")
+        size=read_vint(s)
+        if not 0<size<length: raise ValueError("status size")
+        return json.loads(exact(s,size).decode())
+
+def reserve():
+    sockets=[socket.socket() for _ in range(3)]
+    try:
+        for s in sockets: s.bind(("127.0.0.1",0))
+        return [s.getsockname()[1] for s in sockets]
+    finally:
+        for s in sockets: s.close()
+
+def write(p,s):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(s); p.chmod(0o600)
+
+def path_args(p):
+    for name in ("spigot","velocity","hzl","own_velocity","own_spigot","cache","java_home","scratch"):
+        p.add_argument("--"+name.replace("_","-"),type=pathlib.Path,required=True)
+    p.add_argument("--version",choices=VELOCITY_SHA,required=True)
+
+class Stack:
+    def __init__(self,a):
+        self.a=a
+        for key,value in vars(a).items():
+            if isinstance(value,pathlib.Path): setattr(a,key,value.resolve())
+        self.root=a.scratch
+        self.backend=self.root/"backend"; self.proxy=self.root/"proxy"
+        self.processes=[]
+    def start(self):
+        a=self.a
+        for path,expected,label in [(a.spigot,SPIGOT_SHA,"original-spigot"),(a.velocity,VELOCITY_SHA[a.version],"official-velocity"),
+            (a.hzl,HZL_SHA,"official-hzl"),(a.own_velocity,OWN_VELOCITY_SHA,"own-velocity"),(a.own_spigot,OWN_SPIGOT_SHA,"own-spigot")]:
+            check(sha256(path)==expected,"INPUT "+label+" SHA256="+expected)
+        entries=verify_cache(a.hzl,a.cache)
+        check(len(entries)==47,"INPUT locked HZL runtime dependencies")
+        self.root.mkdir(mode=0o700,exist_ok=False)
+        self.backend.mkdir(mode=0o700); self.proxy.mkdir(mode=0o700)
+        self.bp,self.vp,self.lp=reserve()
+        fwd=secrets.token_hex(32); adm=secrets.token_hex(32)
+        b=self.backend; v=self.proxy
+        (b/"plugins").mkdir(); (v/"plugins").mkdir()
+        shutil.copyfile(a.own_spigot,b/"plugins/hzlvps-spigot-admission.jar")
+        shutil.copyfile(a.own_velocity,v/"plugins/hzlvps-admission.jar")
+        shutil.copyfile(a.hzl,v/"plugins/hyperzonelogin.jar")
+        h=v/"plugins/hyperzonelogin"; libs=h/"libs"; libs.mkdir(parents=True)
+        for _,file,_,_ in entries: shutil.copyfile(a.cache/file,libs/file)
+        write(b/"plugins/HZLVPSAdmissionBackend/admission.conf",
+              "backend=test-backend\npeer=127.0.0.1\nforwarding-key="+fwd.encode().hex()+"\nadmission-key="+adm+"\n")
+        write(v/"plugins/hzlvps-admission/admission.conf",
+              f"backend=test-backend\naddress=127.0.0.1\nport={self.bp}\nkey={adm}\n")
+        write(v/"forwarding.secret",fwd)
+        # Explicit user authorization applies only to this fresh fixture.
+        write(b/"eula.txt","eula=true\n")
+        write(b/"server.properties",f"""server-ip=127.0.0.1
+server-port={self.bp}
+online-mode=false
+white-list=true
+enforce-whitelist=true
+enforce-secure-profile=false
+level-type=minecraft:flat
+generate-structures=false
+level-name=fixture-world
+network-compression-threshold=-1
+view-distance=2
+simulation-distance=2
+spawn-protection=0
+enable-rcon=false
+enable-query=false
+enable-jmx-monitoring=false
+enable-status=true
+max-players=4
+motd=Isolated fixture only
+""")
+        write(b/"whitelist.json",json.dumps([{"uuid":str(UUID),"name":NAME}])+"\n")
+        write(b/"spigot.yml","settings:\n  bungeecord: false\n")
+        with zipfile.ZipFile(a.velocity) as z:
+            version=next(x for x in z.read("default-velocity.toml").decode().splitlines() if x.startswith("config-version = "))
+        write(v/"velocity.toml",version+f'''
+bind = "127.0.0.1:{self.vp}"
+motd = "Isolated fixture only"
+online-mode = false
+force-key-authentication = false
+player-info-forwarding-mode = "MODERN"
+forwarding-secret-file = "forwarding.secret"
+[servers]
+test-backend = "127.0.0.1:{self.bp}"
+try = ["test-backend"]
+[advanced]
+compression-threshold = -1
+login-ratelimit = 0
+[query]
+enabled = false
+''')
+        write(h/"start.conf",'language = "en_us"\nready = true\n')
+        write(h/"core.conf",f'''modules {{
+  auth-offline = true
+  auth-floodgate = false
+  auth-yggd = false
+  profile-skin = false
+  data-merge = false
+  safe = true
+  helper-chat-session = true
+  backend-hzlimbo = true
+}}
+v-server {{
+  mode = "outpre"
+  is-limbo-backend = true
+  outpre {{
+    auth-host = "127.0.0.1"
+    auth-port = {self.lp}
+  }}
+}}
+''')
+        write(h/"auth-offline.conf","main {\n session { enabled = false }\n email { enabled = false }\n}\n")
+        for directory in (b,v):
+            write(directory/"plugins/bStats/config.txt",
+                  f"enabled=false\nserverUuid={uuid.uuid4()}\nlogFailedRequests=false\nlogSentData=false\nlogResponseStatusText=false\n")
+        java=str(a.java_home/"bin/java")
+        for directory,jar,mem,extra,stop in [(b,a.spigot,"1536M",["nogui"],b"stop\n"),
+                                              (v,a.velocity,"768M",[],b"end\n")]:
+            with (directory/"server.raw.log").open("wb") as log:
+                process=subprocess.Popen([java,"-Xms256M","-Xmx"+mem,"-jar",str(jar),*extra],
+                  cwd=directory,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT)
+            self.processes.append((process,stop))
+        deadline=time.monotonic()+160
+        while time.monotonic()<deadline:
+            if any(p.poll() is not None for p,_ in self.processes): break
+            bl,vl=self.logs()
+            if ("HZLVPS backend guard installed before accept" in bl and "Done (" in bl
+                and "Experimental admission proof responder initialized" in vl and "OfflineSubModule" in vl
+                and "Using outpre waiting-area adapter" in vl and "backend-hzlimbo 已启动" in vl and "Listening on" in vl):
+                break
+            time.sleep(.25)
+        bl,vl=self.logs()
+        check("HZLVPS backend guard installed before accept" in bl and "Done (" in bl,"BOOT original Spigot guard ready")
+        check("Listening on" in vl and self.processes[1][0].poll() is None,"BOOT Velocity listener ready")
+        check("Experimental admission proof responder initialized" in vl,"BOOT own Velocity responder enabled")
+        check("Using outpre waiting-area adapter" in vl and "OfflineSubModule" in vl and "backend-hzlimbo 已启动" in vl,
+              "BOOT real HZL offline module and outpre limbo ready")
+        check(status(self.bp).get("version",{}).get("protocol")==PROTOCOL,"WIRE original Spigot status protocol 778")
+        check(isinstance(status(self.vp).get("version"),dict),"WIRE Velocity status response")
+        with socket.create_connection(("127.0.0.1",self.lp),timeout=5): pass
+        print("PASS WIRE HZL actual waiting listener reachable",flush=True)
+    def logs(self):
+        return tuple((d/"server.raw.log").read_text(errors="replace") for d in (self.backend,self.proxy))
+    def stop(self):
+        for p,command in reversed(self.processes):
+            if p.poll() is None:
+                try: p.stdin.write(command); p.stdin.flush(); p.wait(timeout=25)
+                except (OSError,subprocess.TimeoutExpired):
+                    p.terminate()
+                    try: p.wait(timeout=10)
+                    except subprocess.TimeoutExpired: p.kill(); p.wait()
+            print("STOP isolated process exit="+str(p.returncode),flush=True)
+
+def main():
+    p=argparse.ArgumentParser(); path_args(p); a=p.parse_args(); stack=Stack(a)
+    try:
+        stack.start()
+        print("BOOT_RESULT PASS (startup and status only; NOT authentication/world entry)",flush=True)
+        return 0
+    except Exception as e:
+        # Never publish raw server logs, keys, or credentials.
+        print("BOOT_RESULT FAIL "+type(e).__name__+": "+str(e),flush=True)
+        return 1
+    finally: stack.stop()
+
+if __name__=="__main__": raise SystemExit(main())
