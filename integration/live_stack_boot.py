@@ -198,9 +198,12 @@ v-server {{
             write(logconfig, """<?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN">
   <Appenders>
-    <Console name="Console" target="SYSTEM_OUT">
+    <Console name="SysOut" target="SYSTEM_OUT">
       <PatternLayout pattern="[%d{HH:mm:ss} %level] [%logger]: %msg%n%throwable"/>
     </Console>
+    <File name="FixtureNetworkFile" fileName="network-native.log" append="false" immediateFlush="true">
+      <PatternLayout pattern="[%d{HH:mm:ss} %level] [%logger]: %msg%n%throwable"/>
+    </File>
   </Appenders>
   <Loggers>
     <Logger name="net.minecraft.network.Connection" level="debug"/>
@@ -209,7 +212,7 @@ v-server {{
     <Logger name="net.minecraft.server.network.ServerGamePacketListenerImpl" level="debug"/>
     <Logger name="com.velocitypowered.proxy.connection.MinecraftConnection" level="debug"/>
     <Logger name="com.velocitypowered.proxy.connection.backend" level="debug"/>
-    <Root level="info"><AppenderRef ref="Console"/></Root>
+    <Root level="info"><AppenderRef ref="SysOut" level="info"/><AppenderRef ref="FixtureNetworkFile"/></Root>
   </Loggers>
 </Configuration>
 """)
@@ -255,7 +258,13 @@ v-server {{
             except Exception as error: print("FAIL WIRE-RETRY original Spigot delayed status "+type(error).__name__,flush=True)
         return all(outcomes)
     def logs(self):
-        return tuple((d/"server.raw.log").read_text(errors="replace") for d in (self.backend,self.proxy))
+        def load(d):
+            # Spigot redirects stdout after boot. Use a private file appender
+            # directly in diagnostic runs, without counting duplicated log lines.
+            file=d/"network-native.log"
+            if self.a.diagnostics and file.is_file(): return file.read_text(errors="replace")
+            return (d/"server.raw.log").read_text(errors="replace")
+        return tuple(load(d) for d in (self.backend,self.proxy))
     def stop(self):
         for p,command in reversed(self.processes):
             if p.poll() is None:
