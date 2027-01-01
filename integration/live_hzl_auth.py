@@ -38,7 +38,7 @@ class Client:
         self.pending_crypto=None; self.inbound=None; self.outbound=None
         self.play_trace=[]; self.tx_trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
-        self.chat=0; self.help_responses=0; self.keepalives=0; self.commands=0; self.closed=False; self.position=INITIAL_POSE
+        self.chat=0; self.help_responses=0; self.keepalives=0; self.death_packets=0; self.commands=0; self.closed=False; self.position=INITIAL_POSE
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
         self.send(0,string(self.name)+offline_uuid(self.name).bytes)
     def __enter__(self): return self
@@ -46,7 +46,7 @@ class Client:
         print("CLIENT_WIRE_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.trace),flush=True)
         print("CLIENT_PLAY_TRACE "+",".join(f"{cycle}:{pid}:{size}" for cycle,pid,size in self.play_trace),flush=True)
         print("CLIENT_TX_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.tx_trace),flush=True)
-        print(f"CLIENT_END closed={self.closed} state={self.state} config_cycles={self.reconfigurations} chunks={self.chunks} logins={self.play_logins} fixture={self.name} keepalives={self.keepalives}",flush=True)
+        print(f"CLIENT_END closed={self.closed} state={self.state} config_cycles={self.reconfigurations} chunks={self.chunks} logins={self.play_logins} fixture={self.name} keepalives={self.keepalives} death_packets={self.death_packets}",flush=True)
         self.s.close()
     def send(self,pid,data=b""):
         # Never record credential command packet length or body.
@@ -153,6 +153,10 @@ class Client:
                 elif pid==46:
                     self.send(28,data); self.keepalives+=1
                 elif pid==63: self.send(45,data)
+                elif pid==70:
+                    # Native protocol 778 combat-kill. A dead open socket is
+                    # not a playable session; never silently respawn in this test.
+                    self.death_packets+=1
                 elif pid==51:
                     self.play_logins+=1
                 elif pid==47: self.chunks+=1; self.last_chunk_cycle=self.reconfigurations
@@ -262,7 +266,7 @@ def wait_game(c,stack,before,seconds=20,others=()):
     return False
 
 def active(c):
-    return not c.closed and c.state=="play" and c.reconfigurations>=1
+    return not c.closed and c.state=="play" and c.reconfigurations>=1 and c.death_packets==0
 
 def help_exchange(stack,c,other=None):
     # Namespace the existing ordinary Bukkit command to avoid proxy command
@@ -305,15 +309,18 @@ def gameplay(stack,c,results):
         cycles=(c.reconfigurations,peer.reconfigurations)
         marker="IN: [play:serverbound/minecraft:keep_alive]"
         native_before=stack.logs()[0].count(marker)
+        death_marker="OUT: [play:clientbound/minecraft:player_combat_kill]"
+        deaths_before=stack.logs()[0].count(death_marker)
         start=time.monotonic()
         while time.monotonic()-start<45 and active(c) and active(peer):
             c.pump(.25); peer.pump(.25)
         elapsed=time.monotonic()-start
         native_after=stack.logs()[0].count(marker)
-        print(f"GAMEPLAY concurrent_seconds={elapsed:.2f} primary_keepalives={c.keepalives-ka[0]} peer_keepalives={peer.keepalives-ka[1]} native_keepalive_received={native_after-native_before}",flush=True)
-        results.test("AUTH-015 both clients remain in world for 45 seconds with native keepalives",
+        native_deaths=stack.logs()[0].count(death_marker)-deaths_before
+        print(f"GAMEPLAY concurrent_seconds={elapsed:.2f} primary_keepalives={c.keepalives-ka[0]} peer_keepalives={peer.keepalives-ka[1]} native_keepalive_received={native_after-native_before} primary_deaths={c.death_packets} peer_deaths={peer.death_packets} native_deaths={native_deaths}",flush=True)
+        results.test("AUTH-015 both living clients remain in world for 45 seconds with native keepalives",
                      elapsed>=45 and active(c) and active(peer) and (c.reconfigurations,peer.reconfigurations)==cycles and
-                     c.keepalives>ka[0] and peer.keepalives>ka[1] and native_after-native_before>=2)
+                     c.keepalives>ka[0] and peer.keepalives>ka[1] and native_after-native_before>=2 and native_deaths==0)
         if active(c) and active(peer):
             first=help_exchange(stack,c,peer)
             second=help_exchange(stack,peer,c)

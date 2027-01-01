@@ -138,6 +138,9 @@ white-list=true
 enforce-whitelist=true
 enforce-secure-profile=false
 level-type=minecraft:flat
+# Isolate transport/authorization from hostile mobs only in the gameplay fixture.
+# Production settings and guard policy are untouched.
+difficulty={"peaceful" if a.gameplay else "normal"}
 generate-structures=false
 level-name=fixture-world
 network-compression-threshold=-1
