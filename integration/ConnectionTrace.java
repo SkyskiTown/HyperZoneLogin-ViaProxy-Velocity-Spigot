@@ -11,7 +11,8 @@ class ConnectionTrace {
     private static final String PLAYER="com.velocitypowered.proxy.connection.client.ConnectedPlayer";
     private static final String GUARD="org.hzlvps.spigot.ChannelAdmission";
     private static final String NATIVE="net.minecraft.network.Connection";
-    private static final Set<String> TARGETS=Set.of(CONNECTION,PLAYER,GUARD,GUARD+"$Raw",GUARD+"$Decoded",NATIVE);
+    private static final String HANDSHAKE="net.minecraft.server.network.ServerHandshakePacketListenerImpl";
+    private static final Set<String> TARGETS=Set.of(CONNECTION,PLAYER,GUARD,GUARD+"$Raw",GUARD+"$Decoded",NATIVE,HANDSHAKE);
 
     static void arm(VirtualMachine vm, ReferenceType type) {
         for (Method m:type.methods()) {
@@ -22,7 +23,17 @@ class ConnectionTrace {
             boolean reject=type.name().equals(GUARD) && m.name().equals("reject") && m.signature().equals("()V");
             boolean inbound=(type.name().equals(GUARD+"$Raw") || type.name().equals(GUARD+"$Decoded") || type.name().equals(NATIVE))
                 && m.name().equals("exceptionCaught") && m.signature().endsWith("Ljava/lang/Throwable;)V");
-            if (!connection && !player && !reject && !inbound) continue;
+            boolean handshake=type.name().equals(HANDSHAKE) && m.name().equals("handleIntention")
+                && m.signature().equals("(Lnet/minecraft/network/protocol/handshake/ClientIntentionPacket;)V");
+            if (handshake) {
+                // Bytecode 158 is the native IGNORE_STATUS branch in the pinned Spigot 26.4.
+                Location loc=m.locationOfCodeIndex(158);
+                if (loc==null) throw new IllegalStateException("unexpected native status branch location");
+                BreakpointRequest ignore=vm.eventRequestManager().createBreakpointRequest(loc);
+                ignore.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD); ignore.enable();
+                System.out.println("ARM native status-ignore bci=158");
+            }
+            if (!connection && !player && !reject && !inbound && !handshake) continue;
             BreakpointRequest r=vm.eventRequestManager().createBreakpointRequest(m.location());
             r.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD);
             r.enable();
@@ -48,6 +59,26 @@ class ConnectionTrace {
         if (obj==null) return null;
         Field f=obj.referenceType().fieldByName(name);
         return f==null?null:obj.getValue(f);
+    }
+    static void nativeStatus(StackFrame frame,long codeIndex) {
+        ObjectReference instance=frame.thisObject();
+        Value server=field(instance,"server");
+        if (!(server instanceof ObjectReference s)) return;
+        Field status=s.referenceType().allFields().stream()
+            .filter(f->f.name().equals("status") && f.declaringType().name().equals("net.minecraft.server.MinecraftServer"))
+            .findFirst().orElse(null);
+        String readiness=status==null?"unknown":s.getValue(status)==null?"absent":"present";
+        if (codeIndex==158) {
+            System.out.println("NATIVE_STATUS_IGNORED status="+readiness);
+            return;
+        }
+        List<Value> args=frame.getArgumentValues();
+        if (args.size()==1 && args.getFirst() instanceof ObjectReference packet) {
+            Value intent=field(packet,"intention");
+            if (intent instanceof ObjectReference i && field(i,"name") instanceof StringReference n && n.value().equals("STATUS")) {
+                System.out.println("NATIVE_STATUS_ENTRY status="+readiness);
+            }
+        }
     }
     static void guard(StackFrame f) {
         ObjectReference obj=f.thisObject();
@@ -90,6 +121,9 @@ class ConnectionTrace {
                             System.out.println("HIT "+b.location().declaringType().name()+"."+b.location().method().name());
                             StackFrame frame=b.thread().frame(0);
                             if (b.location().declaringType().name().equals(GUARD)) guard(frame);
+                            if (b.location().declaringType().name().equals(HANDSHAKE)) {
+                                nativeStatus(frame,b.location().codeIndex());
+                            }
                             List<Value> arguments=frame.getArgumentValues();
                             if (arguments.size()>1 && arguments.get(1) instanceof ObjectReference t) describe(t);
                             frames(b.thread());
