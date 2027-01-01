@@ -1,0 +1,9 @@
+HyperZoneLogin-ViaProxy-Velocity-Spigot — independently authored Velocity admission companion.
+SPDX-License-Identifier: AGPL-3.0-or-later
+Corresponding source and build definitions:
+https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot
+Uses the HyperZoneLogin AGPL-3.0-or-later API and GPL-3.0-or-later Velocity APIs and runtime interfaces.
+Includes only original GPL-3.0-or-later shared core classes under the combined-work provisions
+of GPLv3 and AGPLv3 section 13. Both license texts are included.
+No official HyperZoneLogin/Velocity source or binaries bundled.
+Experimental component; not authorized for production use.

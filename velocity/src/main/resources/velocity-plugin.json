@@ -1,0 +1,8 @@
+{
+  "id": "hzlvps-admission",
+  "name": "HZLVPS Admission Companion",
+  "version": "0.0.4-dev",
+  "description": "Experimental backend login-phase admission proof responder",
+  "main": "org.hzlvps.velocity.VelocityAdmissionPlugin",
+  "dependencies": [{"id": "hyperzonelogin", "optional": false}]
+}

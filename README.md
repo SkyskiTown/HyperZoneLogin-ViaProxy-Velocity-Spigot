@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: independent forwarding and per-connection admission-proof core (checkpoint 0003, pending actual test records). Not an installable game plugin. No integration test passes or production release are claimed.**
+**Status: independent proof core and experimental Velocity-side companion (checkpoint 0004, pending actual test records). Not a complete installable bridge. No integration test passes or production release are claimed.**
 
 ## Requirements baseline
 
@@ -73,3 +73,5 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - [0002 — test compilation correction, pre-test checkpoint](docs/CHECKPOINT-0002.md). The library is not a game plugin; it must not be deployed as one.
 
 - [0003 — one-use admission challenge/response, pre-test checkpoint](docs/CHECKPOINT-0003.md). No actual game integration yet.
+
+- [0004 — actual Velocity HZL companion source, pre-test checkpoint](docs/CHECKPOINT-0004.md). Not deployable; backend and client adapters remain open.
