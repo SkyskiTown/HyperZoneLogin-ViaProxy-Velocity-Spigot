@@ -137,3 +137,5 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C6I 779 actual key-binding correction
 [Exact C6I results](results/0012-c6i-779-summary.md): original actual 34/34 with both candidates completing actual authentication and 45s shared world. 8/8 encrypted hop confirmations; only 1/2 full selected scenarios accepted due to exact visible receipt timing on 4.4.2. Do not count as full family acceptance. Prior eight families tested on old bridge, C6I regression open. All complete suites open.
+
+[C6I selected native/mixed regression](results/0012-c6i-regression-summary.md): 56/56 original, four full selected cases. 47/107/778 reverified on C6I bridge + C6B phase; 5/6 total C6I scenarios with 90/90 original assertions (one mandatory receipt gate failed). Other previous families remain tied to earlier artifacts. C6J new phase JAR not yet live accepted.
