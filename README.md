@@ -1,2 +1,68 @@
 # HyperZoneLogin-ViaProxy-Velocity-Spigot
-Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Under development; not approved for production use.
+
+Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
+
+**Status: requirements and design only. No implementation, test passes or production release are claimed for this new repository.**
+
+## Requirements baseline
+
+| ID | Requirement |
+|---|---|
+| ARCH-01 | Spigot remains the actual game backend, initially the original user-built 26.4; do not replace it with another server core. |
+| ARCH-02 | HyperZoneLogin remains the authentication authority on Velocity. Do not modify upstream binaries/source or bypass authentication. |
+| ARCH-03 | ViaProxy is the sole protocol translator. No standalone ViaVersion, ViaBackwards or ViaRewind on Velocity or Spigot; ViaProxy embedded translators are allowed. |
+| ARCH-04 | Design our own bridge and necessary compatibility components from scratch. No competing bridge variants; retain previous project history as read-only evidence. |
+| ARCH-05 | Java 25 build and actual isolated integration tests; exact dependency versions, author sources and hashes. |
+| F-01 | Unauthenticated clients stay in the login/waiting area and cannot enter the backend world. |
+| F-02 | Register, reject incorrect passwords, accept correct passwords; confirm actual authenticated Spigot admission. |
+| F-03 | Preserve authenticated UUID and legitimate original client address across proxy hops; reject unverified identity/address claims. |
+| F-04 | Same account across client versions retains identity and data; incorrect passwords still fail across versions. |
+| F-05 | Preserve ordinary Spigot gameplay and command interaction (including actual /help), reconnect, transfer, disconnect and cleanup. |
+| F-06 | Simultaneous mixed-version logins without session or identity leakage; validate concurrency and lifecycle. |
+| F-07 | Minimum concrete regression set: 1.7.10, 1.8.9, 1.9, 1.12.2, 1.13, 1.19.0, 1.20.6, 26.4, 26.4.1. Other claimed versions require evidence. |
+| S-01 | Reject direct untrusted backend connections, forged forwarding metadata, invalid signatures, replay and malformed traffic; never expose trusted forwarding listeners publicly. |
+| S-02 | Fail closed on unsafe configuration, unsupported protocol, failed handshake, invalid keys, premature ACK and failed authentication. |
+| S-03 | No silent plaintext downgrade or trust in anonymous encryption as server authentication. Investigate secure transport constraints for legacy clients; obtain a decision on a supported security model rather than weaken standards to pass tests. |
+| S-04 | Never commit production credentials, internal server details, user data, third-party binaries, worlds, logs or databases. |
+| S-05 | Validate actual external account flows only with authorized test accounts. Synthetic accounts do not prove external provider behavior. |
+| DEP-01 | Latest compatible official formal plugin release; GitHub preferred unless a newer compatible official formal release exists elsewhere. Verify author, source, compatibility and SHA-256. |
+| DEP-02 | Velocity core need not be latest; select compatible stable version through documented comparison. |
+| DEP-03 | Official HZL weekly/RC only in authorized isolated tests if no formal release supports 26.4; never silently deploy prerelease. |
+| DEV-01 | Original repositories and artifacts remain unchanged. Historical requirements and tests are reference evidence, not proof of the new build. No claim that missing original bytes were recovered. |
+| DEV-02 | Only main branch. No new development branches, Actions workflows, paid builds, production changes or formal release without explicit approval. |
+| DEV-03 | Every implementation stage: persist reviewed source, dependency pins, build scripts, own tested JAR, SHA-256 and sanitized test results in GitHub. Verify remote commit and bytes; do not rely solely on temporary storage. |
+| DEV-04 | Clean-checkout reproducible build; requirements-to-design/code/test traceability; correct root design/implementation/management defects, not merely add acceptance tests. |
+| DEV-05 | Confirm compatible per-component licenses before publishing new code; prior approval for a separate component does not automatically apply to all new modules. |
+
+## Verification gates
+
+Every gate starts OPEN. Historical tests are not counted as passes for this new implementation.
+
+| Gate | Required evidence | Status |
+|---|---|---|
+| G0 | Historical requirements and coverage inventory, open questions, requirement IDs mapped to design, code and tests | OPEN |
+| G1 | Architecture, threat model, protocol constraints, trust boundaries and failure behavior | OPEN |
+| G2 | Complete reviewed code, dependency integrity, clean checkout build and exact artifact hashes | OPEN |
+| G3 | Unit tests, negative tests and abnormal inputs | OPEN |
+| G4 | Real isolated Java 25 Spigot + Velocity + HZL + ViaProxy authentication/world admission and game interaction | OPEN |
+| G5 | All nine concrete client versions, same-account cross-version and mixed-version parallel regression, all historical applicable behaviors | OPEN |
+| G6 | Invalid keys, replay, forged address/identity/metadata, bypass, unsafe startup, downgrade, credential exposure and authenticated secure transport | OPEN |
+| G7 | Reconnect, disconnect, cleanup, stable long-running and concurrent operation; real client and authorized account checks suited to claims | OPEN |
+| G8 | Verified remote source/build artifact/test evidence and reproducible build, with all failures and limits reported | OPEN |
+| G9 | All mandatory requirements pass, security and licensing reviewed, explicit release approval | NOT AUTHORIZED |
+
+## Open decisions
+
+- Cross-check all historical requirements and test evidence, including blocked/failed cases, before design or code. The baseline is not yet proof of complete coverage.
+- Determine supported secure legacy ingress and identity model. An offline legacy vanilla client may not support modern encryption-only negotiation; modern anonymous encryption does not provide trusted server identity or resistance to active MITM. No insecure public fallback.
+- Reverify official release candidates and API compatibility before selecting dependencies; document exact inputs.
+- Confirm per-component license before source publication. No license is selected by this initial documentation.
+- Define actual graphical-client, external authorized test-account, load and duration acceptance thresholds before making corresponding claims.
+
+## Persistence and development rules
+
+1. Requirements and architecture first; do not write code against an unverified/incomplete requirement list.
+2. Preserve reviewed checkpoint source, build recipe, exact own build and test evidence in this repository. Verify the remote content after each commit. Existing historical artifacts must not be overwritten or deleted.
+3. Local Java 25 disposable tests only, subject to the owner's isolated EULA approval. Never use production secrets or data; exclude dependencies, raw logs, worlds and databases.
+4. Record actual results, failures, exact inputs, reproducible commands and untested scope. A test count is not complete project acceptance.
+5. No CI workflow, paid action, extra branch, formal release or production change without explicit approval. Stop if safe persistence or essential requirements cannot be verified.
