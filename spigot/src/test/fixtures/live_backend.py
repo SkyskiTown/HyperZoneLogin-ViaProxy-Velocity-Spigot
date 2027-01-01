@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import hmac
 import ipaddress
+import json
 import pathlib
 import secrets
 import shutil
@@ -153,6 +154,8 @@ def run(args):
     (root/"server.properties").write_text(f"""server-ip=127.0.0.1
 server-port={port}
 online-mode=false
+white-list=true
+enforce-whitelist=true
 enforce-secure-profile=false
 level-type=minecraft:flat
 generate-structures=false
@@ -168,6 +171,9 @@ enable-status=true
 max-players=4
 motd=Isolated fixture only
 """)
+    # Explicitly authorize only the artificial test identity in this NEW disposable world.
+    # Preserve the server whitelist gate; never use or modify the owner's actual whitelist.
+    (root/"whitelist.json").write_text(json.dumps([{"uuid": str(UUID), "name": NAME}]) + "\n")
     (root/"spigot.yml").write_text("settings:\n  bungeecord: false\n")
     logfile=root/"server.raw.log"
     with logfile.open("wb") as log:

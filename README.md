@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: independent proof core and experimental Velocity/Spigot companions (checkpoint 0005, pending actual backend test records). Not a complete or deployable bridge. No integration test passes or production release are claimed.**
+**Status: independent proof core and experimental Velocity/Spigot companions (checkpoint 0006; actual backend fixture retest pending). Not a complete or deployable bridge. No integration test passes or production release are claimed.**
 
 ## Requirements baseline
 
@@ -77,3 +77,5 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - [0004 — actual Velocity HZL companion source, pre-test checkpoint](docs/CHECKPOINT-0004.md). Not deployable; backend and client adapters remain open.
 
 - [0005 — actual Spigot backend guard, pre-test checkpoint](docs/CHECKPOINT-0005.md). [0003 core actual results](docs/results/0003-run-a.md), [0004 Velocity 4.4.1](docs/results/0004-velocity-4.4.1-run-a.md), [0004 Velocity 4.4.2](docs/results/0004-velocity-4.4.2-run-b.md). No real HZL chain or legacy adapters completed.
+
+- [0006 — authorize only the fictional isolated fixture in native whitelist](docs/CHECKPOINT-0006.md); [0005 real wire results](docs/results/0005-spigot-wire-run-a.md), [0005 first real socket run — native whitelist refusal](docs/results/0005-spigot-live-run-b.md).
