@@ -29,8 +29,12 @@ INITIAL_POSE=(0.0,0.0,0.0,0.0,0.0)
 class FixtureError(RuntimeError): pass
 
 class Client:
-    def __init__(self,port,name=NAME):
+    def __init__(self,port,name=NAME,*,transport="encrypted"):
         if name not in (NAME,PEER_NAME): raise FixtureError("unknown fixture identity")
+        if transport not in ("encrypted","isolated-viaproxy-cleartext"):
+            raise FixtureError("unknown isolated transport mode")
+        self.transport=transport
+        self.login_completed=False
         self.name=name
         self.s=socket.create_connection(("127.0.0.1",port),timeout=5)
         self.s.settimeout(5)
@@ -85,6 +89,7 @@ class Client:
             if self.state=="login":
                 if pid==0: self.closed=True; break
                 elif pid==1:
+                    if self.transport!="encrypted": raise FixtureError("unexpected encryption in explicit cleartext fixture")
                     if self.pending_crypto or self.inbound: raise FixtureError("duplicate key exchange")
                     req=io.BytesIO(data); salt=req.read(8); name=read_string(req)
                     size=varint(req); public=req.read(size); mode=req.read(1)
@@ -105,10 +110,15 @@ class Client:
                         if signed==b"\1": read_string(profile)
                         elif signed!=b"\0": raise FixtureError("invalid login property signature flag")
                     session=profile.read(16); options=profile.read(1)
-                    if len(session)!=16 or len(options)!=1 or profile.read() or not self.inbound:
-                        raise FixtureError("invalid encrypted login success")
+                    if len(session)!=16 or len(options)!=1 or profile.read():
+                        raise FixtureError("invalid login success")
+                    if self.transport=="encrypted" and not self.inbound:
+                        raise FixtureError("required encryption missing")
+                    if self.transport=="isolated-viaproxy-cleartext" and self.inbound:
+                        raise FixtureError("fixture transport mismatch")
                     flags=options[0]
-                    print("PASS CLIENT encrypted LoginSuccess decoded (loopback only)",flush=True)
+                    print("PASS CLIENT "+self.transport+" LoginSuccess decoded (loopback only)",flush=True)
+                    self.login_completed=True
                     if flags not in (0,2): raise FixtureError("unsupported login-success options "+str(flags))
                     self.send(3)
                     if flags==2:
@@ -173,7 +183,9 @@ class Client:
                     if b"Help:" in data: self.help_responses+=1
                 elif pid==17: self.commands+=1
     def command(self,text):
-        if self.closed or self.state!="play" or not self.play_logins or not self.inbound or not self.outbound:
+        if self.closed or self.state!="play" or not self.play_logins or not self.login_completed:
+            raise FixtureError("not in verified fixture play state")
+        if self.transport=="encrypted" and (not self.inbound or not self.outbound):
             raise FixtureError("not in encrypted play state")
         self.send(7,string(text))
 
@@ -283,13 +295,13 @@ def help_exchange(stack,c,other=None):
             return active(c)
     return False
 
-def gameplay(stack,c,results):
+def gameplay(stack,c,results,make_client):
     # Only the isolated explicitly whitelisted synthetic peer is added. No
     # operator privileges or test-only authentication bypass.
     results.test("AUTH-012 primary world Bukkit help command and client response",help_exchange(stack,c))
     before=joins(stack,PEER_NAME)
     peer_password=secrets.token_hex(16)
-    with Client(stack.vp,PEER_NAME) as peer:
+    with make_client(PEER_NAME) as peer:
         waiting=wait_play(peer,others=(c,))
         auth,_=observe(stack,PEER_NAME)
         if not results.test("AUTH-013 distinct unregistered peer stays in waiting area while primary plays",
@@ -331,12 +343,13 @@ def gameplay(stack,c,results):
     left=PEER_NAME+" left the game" in stack.logs()[0]
     results.test("AUTH-017 peer disconnect leaves primary playable",left and active(c) and help_exchange(stack,c))
 
-def run_auth(stack):
+def run_auth(stack,make_client=None):
+    if make_client is None: make_client=lambda name: Client(stack.vp,name)
     results=Cases()
     password=secrets.token_hex(16)
     registered=False
     try:
-        with Client(stack.vp) as c:
+        with make_client(NAME) as c:
             if results.test("AUTH-001 actual unregistered client reaches waiting play",wait_play(c)):
                 c.pump(1.5)
                 auth,_=observe(stack)
@@ -365,7 +378,7 @@ def run_auth(stack):
         time.sleep(1)
         before=joins(stack)
         try:
-            with Client(stack.vp) as c:
+            with make_client(NAME) as c:
                 if results.test("AUTH-006 registered identity reconnects to waiting play",wait_play(c)):
                     c.pump(1.5)
                     previous,_=observe(stack)
@@ -378,7 +391,7 @@ def run_auth(stack):
         time.sleep(1)
         before=joins(stack)
         try:
-            with Client(stack.vp) as c:
+            with make_client(NAME) as c:
                 if results.test("AUTH-008 fresh reconnect requires login",wait_play(c) and joins(stack)==before):
                     c.command("login "+password)
                     world=wait_game(c,stack,before)
@@ -387,7 +400,7 @@ def run_auth(stack):
                     results.test("AUTH-011 correct password resets fail counter and reaches native backend as bound identity",
                                  bool(auth and auth[3]==0 and joins(stack)>before and backend_profile_matches(stack)))
                     if stack.a.gameplay and world and active(c):
-                        gameplay(stack,c,results)
+                        gameplay(stack,c,results,make_client)
                 else: results.block("AUTH-009 waiting play prerequisite")
         except Exception as e: results.error("AUTH correct password flow",e)
     for i in range(10,18 if stack.a.gameplay else 12):
