@@ -1,0 +1,3 @@
+# Public protocol fixture regression after trace source addition
+
+Commit `dd02b294a653d3dc642a88e3e9c37d7376dd1e3c`: [run 53142555571](https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot/actions/runs/53142555571), [job 164563380485](https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot/actions/runs/53142555571/job/164563380485). Run and job completed successfully, every reported step successful. Actual retrieved log: Python 3.12.3, Ran 129 tests in 0.028s, OK. This is offline fixture regression, not JDI or real server integration; the separately recorded actual diagnostic uses the original local private server binaries. No secrets or private artifacts provided to CI.
