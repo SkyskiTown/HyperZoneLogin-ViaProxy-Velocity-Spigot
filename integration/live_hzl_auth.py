@@ -6,6 +6,7 @@ and independent original Spigot join/world packet evidence.
 """
 import argparse
 import io
+import math
 import pathlib
 import secrets
 import select
@@ -33,7 +34,7 @@ class Client:
         self.pending_crypto=None; self.inbound=None; self.outbound=None
         self.play_trace=[]; self.tx_trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
-        self.chat=0; self.commands=0; self.closed=False
+        self.chat=0; self.commands=0; self.closed=False; self.position=None
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
         self.send(0,string(NAME)+UUID.bytes)
     def __enter__(self): return self
@@ -148,11 +149,12 @@ class Client:
                 elif pid==46: self.send(28,data)
                 elif pid==63: self.send(45,data)
                 elif pid==51:
-                    self.play_logins+=1
+                    self.play_logins+=1; self.position=None
                 elif pid==47: self.chunks+=1; self.last_chunk_cycle=self.reconfigurations
                 elif pid==12: self.send(11,struct.pack(">f",8.0))
                 elif pid==74:
-                    self.send(0,vint(varint(io.BytesIO(data)))); self.send(44)
+                    ack,self.position=teleport_ack(data,self.position)
+                    self.send(0,ack); self.send(44)
                 elif pid==121:
                     self.send(16); self.state="config"; self.reconfigurations+=1; self.send(0,CLIENT_INFO)
                 elif pid==125: self.chat+=1
@@ -170,6 +172,20 @@ def varint(r):
         x=b[0]; n|=(x&127)<<(7*i)
         if x<128: return n
     raise ValueError("varint")
+
+def teleport_ack(data,previous):
+    # Native protocol 778 PlayerPosition: id, position, velocity, rotations,
+    # relative flag mask. AcceptTeleportation: id + absolute pose (no velocity).
+    r=io.BytesIO(data); teleport=varint(r); body=r.read()
+    if teleport>0xffffffff or len(body)!=60: raise FixtureError("invalid teleport position size")
+    x,y,z,dx,dy,dz,yaw,pitch,flags=struct.unpack(">6d2fI",body)
+    if flags&~0x1ff or not all(math.isfinite(v) for v in (x,y,z,dx,dy,dz,yaw,pitch)):
+        raise FixtureError("invalid teleport coordinates or flags")
+    if flags&0x1f and previous is None: raise FixtureError("relative teleport without pose")
+    pose=tuple(v + (previous[i] if flags&(1<<i) else 0.0) for i,v in enumerate((x,y,z,yaw,pitch)))
+    if not all(math.isfinite(v) for v in pose): raise FixtureError("nonfinite resolved pose")
+    pose=pose[:4]+(min(90.0,max(-90.0,pose[4])),)
+    return vint(teleport)+struct.pack(">3d2f",*pose),pose
 
 def read_string(r):
     n=varint(r)
