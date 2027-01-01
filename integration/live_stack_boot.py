@@ -26,7 +26,10 @@ VELOCITY_SHA = {
 OWN_VELOCITY_SHA = "cadbe24e75402667878076926486a55651b71809d739b31dafd6b3c99e13f67f"
 OWN_SPIGOT_SHA = "5e4f1877b6a01b3e75405cc0d1d4c02bd25ea6a7ecc817cefedc2be16cfefca9"
 NAME = "FixtureUser"
-UUID = uuid.UUID(bytes=hashlib.md5(("OfflinePlayer:"+NAME).encode()).digest(),version=3)
+PEER_NAME = "FixturePeer"
+def offline_uuid(name):
+    return uuid.UUID(bytes=hashlib.md5(("OfflinePlayer:"+name).encode()).digest(),version=3)
+UUID = offline_uuid(NAME)
 PROTOCOL = 778
 
 def check(condition, label):
@@ -59,8 +62,8 @@ def read_vint(sock):
 def packet(sock,body):
     sock.sendall(vint(len(body))+body)
 
-def status(port,delay=0):
-    with socket.create_connection(("127.0.0.1",port),timeout=5) as s:
+def status(port,delay=0,timeout=5):
+    with socket.create_connection(("127.0.0.1",port),timeout=timeout) as s:
         packet(s,b"\0"+vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\1")
         if delay: time.sleep(delay)
         packet(s,b"\0")
@@ -88,6 +91,7 @@ def path_args(p):
         p.add_argument("--"+name.replace("_","-"),type=pathlib.Path,required=True)
     p.add_argument("--version",choices=VELOCITY_SHA,required=True)
     p.add_argument("--diagnostics",action="store_true",help="private native DEBUG logging for isolated network diagnosis")
+    p.add_argument("--gameplay",action="store_true",help="allow only a second known synthetic user for concurrent gameplay fixture")
     g=p.add_mutually_exclusive_group()
     g.add_argument("--connection-debug",action="store_true",help="private loopback-only proxy JDI capture")
     g.add_argument("--backend-debug",action="store_true",help="private loopback-only backend JDI capture")
@@ -148,8 +152,12 @@ max-players=4
 motd=Isolated fixture only
 """)
         # Allow only the synthetic fixture's ordinary and HZL default mapped identities.
-        mapped=uuid.UUID(bytes=hashlib.md5(("HyperZone:"+NAME).encode()).digest(),version=3)
-        write(b/"whitelist.json",json.dumps([{"uuid":str(i),"name":NAME} for i in (UUID,mapped)])+"\n")
+        fixture_names=[NAME,PEER_NAME] if a.gameplay else [NAME]
+        identities=[]
+        for name in fixture_names:
+            mapped=uuid.UUID(bytes=hashlib.md5(("HyperZone:"+name).encode()).digest(),version=3)
+            identities.extend({"uuid":str(i),"name":name} for i in (offline_uuid(name),mapped))
+        write(b/"whitelist.json",json.dumps(identities)+"\n")
         write(b/"spigot.yml","settings:\n  bungeecord: false\n")
         with zipfile.ZipFile(a.velocity) as z:
             version=next(x for x in z.read("default-velocity.toml").decode().splitlines() if x.startswith("config-version = "))
@@ -272,6 +280,26 @@ v-server {{
         check("Experimental admission proof responder initialized" in vl,"BOOT own Velocity responder enabled")
         check("Using outpre waiting-area adapter" in vl and "OfflineSubModule" in vl and "backend-hzlimbo 已启动" in vl,
               "BOOT real HZL offline module and outpre limbo ready")
+        # 'Done' can precede creation of the native ServerStatus snapshot.
+        # An actual native protocol response is a separate readiness barrier.
+        # Preserve every pre-ready result; do not rescue any post-ready probe.
+        deadline=time.monotonic()+10
+        attempts=0
+        while time.monotonic()<deadline:
+            if any(p.poll() is not None for p,_ in self.processes):
+                raise RuntimeError("process exited during native status readiness")
+            attempts+=1
+            try:
+                response=status(self.bp,timeout=min(1,max(.01,deadline-time.monotonic())))
+                if response.get("version",{}).get("protocol")!=PROTOCOL:
+                    raise RuntimeError("wrong native status protocol")
+                print(f"PASS BOOT native status ready attempt={attempts}",flush=True)
+                break
+            except (EOFError,ConnectionRefusedError,ConnectionResetError,TimeoutError) as error:
+                print(f"BOOT_STATUS_PENDING attempt={attempts} {type(error).__name__}",flush=True)
+                time.sleep(.1)
+        else:
+            raise RuntimeError("native status readiness deadline exceeded")
     def wire(self):
         outcomes=[]
         def waiting():

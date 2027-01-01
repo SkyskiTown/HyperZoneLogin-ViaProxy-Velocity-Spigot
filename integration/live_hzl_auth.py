@@ -17,7 +17,7 @@ import time
 import uuid
 import zlib
 
-from live_stack_boot import Stack, NAME, UUID, PROTOCOL, vint, string, exact, read_vint, path_args
+from live_stack_boot import Stack, NAME, PEER_NAME, UUID, offline_uuid, PROTOCOL, vint, string, exact, read_vint, path_args
 from client_crypto_778 import negotiate, TESTED_CRYPTOGRAPHY_VERSION
 
 # Packet IDs are independent of HZL internals; derived from the pinned native
@@ -29,22 +29,24 @@ INITIAL_POSE=(0.0,0.0,0.0,0.0,0.0)
 class FixtureError(RuntimeError): pass
 
 class Client:
-    def __init__(self,port):
+    def __init__(self,port,name=NAME):
+        if name not in (NAME,PEER_NAME): raise FixtureError("unknown fixture identity")
+        self.name=name
         self.s=socket.create_connection(("127.0.0.1",port),timeout=5)
         self.s.settimeout(5)
         self.state="login"; self.compression=None; self.pending_compression=None; self.trace=[]
         self.pending_crypto=None; self.inbound=None; self.outbound=None
         self.play_trace=[]; self.tx_trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
-        self.chat=0; self.commands=0; self.closed=False; self.position=INITIAL_POSE
+        self.chat=0; self.help_responses=0; self.keepalives=0; self.commands=0; self.closed=False; self.position=INITIAL_POSE
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
-        self.send(0,string(NAME)+UUID.bytes)
+        self.send(0,string(self.name)+offline_uuid(self.name).bytes)
     def __enter__(self): return self
     def __exit__(self,*_):
         print("CLIENT_WIRE_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.trace),flush=True)
         print("CLIENT_PLAY_TRACE "+",".join(f"{cycle}:{pid}:{size}" for cycle,pid,size in self.play_trace),flush=True)
         print("CLIENT_TX_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.tx_trace),flush=True)
-        print(f"CLIENT_END closed={self.closed} state={self.state} config_cycles={self.reconfigurations} chunks={self.chunks} logins={self.play_logins}",flush=True)
+        print(f"CLIENT_END closed={self.closed} state={self.state} config_cycles={self.reconfigurations} chunks={self.chunks} logins={self.play_logins} fixture={self.name} keepalives={self.keepalives}",flush=True)
         self.s.close()
     def send(self,pid,data=b""):
         # Never record credential command packet length or body.
@@ -88,7 +90,7 @@ class Client:
                     size=varint(req); public=req.read(size); mode=req.read(1)
                     if size!=len(public) or size>384 or mode!=b"\0" or req.read():
                         raise FixtureError("unexpected non-offline key request")
-                    client_public,proof,inbound,outbound=negotiate(name,public,salt,NAME,PROTOCOL,False)
+                    client_public,proof,inbound,outbound=negotiate(name,public,salt,self.name,PROTOCOL,False)
                     self.pending_crypto=(inbound,outbound)
                     self.send(1,vint(len(client_public))+client_public+proof)
                 elif pid==2:
@@ -97,7 +99,7 @@ class Client:
                     # Validate decrypted profile structure before accepting success.
                     profile=io.BytesIO(data); identity=profile.read(16)
                     name=read_string(profile); count=varint(profile)
-                    if len(identity)!=16 or name!=NAME or count>64: raise FixtureError("invalid login profile")
+                    if len(identity)!=16 or name!=self.name or count>64: raise FixtureError("invalid login profile")
                     for _ in range(count):
                         read_string(profile); read_string(profile); signed=profile.read(1)
                         if signed==b"\1": read_string(profile)
@@ -148,7 +150,8 @@ class Client:
                     self.play_trace.append((self.reconfigurations,pid,len(data)))
                 if pid==33: self.closed=True; break
                 elif pid==22: self.send(21,string(read_string(io.BytesIO(data)))+b"\0")
-                elif pid==46: self.send(28,data)
+                elif pid==46:
+                    self.send(28,data); self.keepalives+=1
                 elif pid==63: self.send(45,data)
                 elif pid==51:
                     self.play_logins+=1
@@ -159,7 +162,11 @@ class Client:
                     self.send(0,ack); self.send(44)
                 elif pid==121:
                     self.send(16); self.state="config"; self.reconfigurations+=1; self.send(0,CLIENT_INFO)
-                elif pid==125: self.chat+=1
+                elif pid==125:
+                    self.chat+=1
+                    # Fixed public Bukkit help header observed in the pinned API.
+                    # Never print raw system-chat content or credential responses.
+                    if b"Help:" in data: self.help_responses+=1
                 elif pid==17: self.commands+=1
     def command(self,text):
         if self.closed or self.state!="play" or not self.play_logins or not self.inbound or not self.outbound:
@@ -210,47 +217,112 @@ class Cases:
     def error(self,label,e):
         self.failed+=1;print("FAIL "+label+" "+type(e).__name__+(" "+str(e) if isinstance(e,FixtureError) else ""),flush=True)
 
-def observe(stack):
+def observe(stack,name=NAME):
     db=stack.proxy/"plugins/hyperzonelogin/data/hyperzone_login.db"
     with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True,timeout=3) as c:
         # Only synthetic fixture records; never read or publish unrelated data.
         # Hash string is used solely in memory for comparison against the
         # random disposable password; it is never printed.
-        auth=c.execute("select password_hash,hash_format,user_uuid,login_fail_count from hz_offline_auth where lower(name)=lower(?)",(NAME,)).fetchone()
-        profiles=c.execute("select p.uuid from hz_in_game_profile p join hz_hzl_user u on p.id=u.active_in_game_profile_id and p.user_uuid=u.id join hz_offline_auth a on a.user_uuid=u.id where lower(a.name)=lower(?)",(NAME,)).fetchall()
+        auth=c.execute("select password_hash,hash_format,user_uuid,login_fail_count from hz_offline_auth where lower(name)=lower(?)",(name,)).fetchone()
+        profiles=c.execute("select p.uuid from hz_in_game_profile p join hz_hzl_user u on p.id=u.active_in_game_profile_id and p.user_uuid=u.id join hz_offline_auth a on a.user_uuid=u.id where lower(a.name)=lower(?)",(name,)).fetchall()
         return auth,profiles
 
-def joins(stack):
+def joins(stack,name=NAME):
     b,_=stack.logs()
-    return b.count(NAME+" joined the game")
+    return b.count(name+" joined the game")
 
-def wait_play(c,seconds=20):
+def wait_play(c,seconds=20,others=()):
     end=time.monotonic()+seconds
     while time.monotonic()<end and not c.closed and not (c.state=="play" and c.play_logins):
-        c.pump(.4)
+        c.pump(.25)
+        for other in others: other.pump(.15)
     return not c.closed and c.state=="play" and c.play_logins>0
 
-def backend_profile_matches(stack):
-    _,profiles=observe(stack)
+def backend_profile_matches(stack,name=NAME):
+    _,profiles=observe(stack,name)
     if len(profiles)!=1 or not isinstance(profiles[0][0],bytes) or len(profiles[0][0])!=16: return False
     expected=str(uuid.UUID(bytes=profiles[0][0]))
     b,_=stack.logs()
-    return ("UUID of player "+NAME+" is "+expected) in b
+    return ("UUID of player "+name+" is "+expected) in b
 
-def wait_game(c,stack,before,seconds=20):
+def wait_game(c,stack,before,seconds=20,others=()):
     # Evidence must include actual original backend join, a new configuration
     # cycle and chunk transmission, not just the Limbo's initial login packet.
     chunks=c.chunks; cycles=c.reconfigurations
     end=time.monotonic()+seconds
     stable_since=None
     while time.monotonic()<end and not c.closed:
-        c.pump(.4)
+        c.pump(.25)
+        for other in others: other.pump(.15)
         if c.closed: return False
-        if joins(stack)>before and c.reconfigurations>cycles and c.chunks>chunks and c.last_chunk_cycle>cycles:
+        if joins(stack,c.name)>before and c.reconfigurations>cycles and c.chunks>chunks and c.last_chunk_cycle>cycles:
             if stable_since is None: stable_since=time.monotonic()
             elif time.monotonic()-stable_since>=4: return True
         else: stable_since=None
     return False
+
+def active(c):
+    return not c.closed and c.state=="play" and c.reconfigurations>=1
+
+def help_exchange(stack,c,other=None):
+    # Namespace the existing ordinary Bukkit command to avoid proxy command
+    # interception. Require actual backend dispatch AND client help response.
+    marker=c.name+" issued server command: /bukkit:help"
+    before=stack.logs()[0].count(marker)
+    messages=c.help_responses
+    c.command("bukkit:help")
+    deadline=time.monotonic()+6
+    while time.monotonic()<deadline and active(c):
+        c.pump(.25)
+        if other is not None: other.pump(.15)
+        if stack.logs()[0].count(marker)>before and c.help_responses>messages:
+            return active(c)
+    return False
+
+def gameplay(stack,c,results):
+    # Only the isolated explicitly whitelisted synthetic peer is added. No
+    # operator privileges or test-only authentication bypass.
+    results.test("AUTH-012 primary world Bukkit help command and client response",help_exchange(stack,c))
+    before=joins(stack,PEER_NAME)
+    peer_password=secrets.token_hex(16)
+    with Client(stack.vp,PEER_NAME) as peer:
+        waiting=wait_play(peer,others=(c,))
+        auth,_=observe(stack,PEER_NAME)
+        if not results.test("AUTH-013 distinct unregistered peer stays in waiting area while primary plays",
+                            waiting and auth is None and joins(stack,PEER_NAME)==before and active(c)):
+            return
+        peer.command("register "+peer_password+" "+peer_password)
+        world=wait_game(peer,stack,before,others=(c,))
+        other_auth,other_profiles=observe(stack,PEER_NAME)
+        primary_auth,primary_profiles=observe(stack,c.name)
+        valid=bool(world and active(c) and other_auth and other_auth[0] and
+                   other_auth[0]!=peer_password and primary_auth and primary_profiles and other_profiles and
+                   other_auth[2]!=primary_auth[2] and other_profiles[0][0]!=primary_profiles[0][0] and
+                   backend_profile_matches(stack,PEER_NAME))
+        if not results.test("AUTH-014 distinct authenticated native peers coexist with matching UUIDs",valid):
+            return
+        ka=(c.keepalives,peer.keepalives)
+        cycles=(c.reconfigurations,peer.reconfigurations)
+        marker="IN: [play:serverbound/minecraft:keep_alive]"
+        native_before=stack.logs()[0].count(marker)
+        start=time.monotonic()
+        while time.monotonic()-start<45 and active(c) and active(peer):
+            c.pump(.25); peer.pump(.25)
+        elapsed=time.monotonic()-start
+        native_after=stack.logs()[0].count(marker)
+        print(f"GAMEPLAY concurrent_seconds={elapsed:.2f} primary_keepalives={c.keepalives-ka[0]} peer_keepalives={peer.keepalives-ka[1]} native_keepalive_received={native_after-native_before}",flush=True)
+        results.test("AUTH-015 both clients remain in world for 45 seconds with native keepalives",
+                     elapsed>=45 and active(c) and active(peer) and (c.reconfigurations,peer.reconfigurations)==cycles and
+                     c.keepalives>ka[0] and peer.keepalives>ka[1] and native_after-native_before>=2)
+        if active(c) and active(peer):
+            first=help_exchange(stack,c,peer)
+            second=help_exchange(stack,peer,c)
+            results.test("AUTH-016 both players receive actual Bukkit help responses after shared session",first and second)
+        else: results.block("AUTH-016 concurrent world prerequisite")
+    # Peer scope has now intentionally closed; primary remains connected.
+    c.pump(4)
+    left=PEER_NAME+" left the game" in stack.logs()[0]
+    results.test("AUTH-017 peer disconnect leaves primary playable",left and active(c) and help_exchange(stack,c))
 
 def run_auth(stack):
     results=Cases()
@@ -307,9 +379,11 @@ def run_auth(stack):
                     auth,_=observe(stack)
                     results.test("AUTH-011 correct password resets fail counter and reaches native backend as bound identity",
                                  bool(auth and auth[3]==0 and joins(stack)>before and backend_profile_matches(stack)))
+                    if stack.a.gameplay and world and active(c):
+                        gameplay(stack,c,results)
                 else: results.block("AUTH-009 waiting play prerequisite")
         except Exception as e: results.error("AUTH correct password flow",e)
-    for i in (10,11):
+    for i in range(10,18 if stack.a.gameplay else 12):
         if "AUTH-"+str(i).zfill(3) not in results.done:
             results.block("AUTH-"+str(i).zfill(3)+" prerequisite not reached")
     print(f"AUTH_RESULT passed={results.passed} failed={results.failed} blocked={results.blocked}",flush=True)
@@ -317,10 +391,15 @@ def run_auth(stack):
 
 def main():
     p=argparse.ArgumentParser();path_args(p);a=p.parse_args();stack=Stack(a)
+    if a.gameplay and not a.diagnostics: p.error("gameplay requires native diagnostic evidence")
     try:
         stack.start()
         print("CLIENT requires cryptography "+TESTED_CRYPTOGRAPHY_VERSION,flush=True)
         wire=stack.wire()
+        if a.gameplay:
+            from live_status_probe import run as status_regression
+            status_ok=status_regression(stack)
+            wire=wire and status_ok
         auth=run_auth(stack)
         return 0 if wire and auth else 1
     except Exception as e:
