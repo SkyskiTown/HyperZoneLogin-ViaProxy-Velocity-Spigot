@@ -28,4 +28,6 @@ cp core/NOTICE.txt "$out/main/META-INF/NOTICE.txt"
 "$jar" --create --date=2027-01-01T00:00:00Z --file "$out/forwarding-core.jar" -C "$out/main" .
 fixture=$(python3 core/src/test/fixtures/generate_forwarding_v1_fixture.py)
 "$java" -cp "$out/main:$out/test" org.hzlvps.bridge.ForwardingCoreTest "$fixture"
+admission_fixture=$(python3 core/src/test/fixtures/generate_admission_v1_fixture.py)
+"$java" -cp "$out/main:$out/test" org.hzlvps.bridge.AdmissionCoreTest "$admission_fixture"
 sha256sum "$out/forwarding-core.jar"
