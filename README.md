@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: checkpoint 0012-C6G — protocol 779 attempted actual selected auth/gameplay 0/34, failed=2, blocked=32; overall NOT PASS, independent mandatory receipt/phase/bridge results archived. C6D/E/F original selected 200/200 unchanged. Local/public protocol 147/147, public Java 127/127. Do not widen acceptance; earlier independent 4.4.2 initial configuration stall unresolved, historical failures retained. Full gates, secure ingress, verified original address, pre-Netty, broad mixed/full gameplay and lifecycle open. Default off, isolated loopback only; not deployable.**
+**Status: checkpoint 0012-C6H — C6G actual 779 NOT PASS (0/34, 2 failed, 32 blocked); original libraries and reviewed call sites confirm incorrect per-hop protocol binding, C6H offline 24/24 diagnostic checks expected, both exits zero. No runtime fix yet. Prior C6D/E/F 200/200 original selected real assertions on exact C6B own phase artifact (8 selected families), 16 runner and 48 service exits zero. Public protocol 147/147, public Java 127/127. Next C6I legitimate per-hop version-binding fix design/review; earlier independent 4.4.2 initial config stall unresolved. Full gates, secure ingress, verified original address, pre-Netty, broader gameplay/cross-version and lifecycle open. Default off, isolated loopback only; not deployable.**
 
 ## Requirements baseline
 

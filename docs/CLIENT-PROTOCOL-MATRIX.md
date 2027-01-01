@@ -131,3 +131,6 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C6G protocol 779 selected actual regression
 [Exact C6G results](results/0012-c6g-summary.md): 0/34 original selected actual assertions, failed=2, blocked=32. Not accepted; nine-family target not achieved. Both candidate outcomes preserved. Zero complete C01–C10 suites; historical failures retained, initial configuration stall and generalized compatibility/security/lifecycle remain open.
+
+## 0012-C6H 779 version-binding diagnosis (offline)
+[Exact actual offline results](results/0012-c6h-version-binding.md): 24/24 expected library comparisons using exact official ViaProxy and both Velocity candidates, matching protocol pairs match; differing pairs correctly reject. Confirms C6G rejected exchange cause; no runtime fix or new actual 779 pass. C6D/E/F narrow actual 200/200 unchanged, 8 selected families on experimental artifact; 779 remains blocked, full suites zero.
