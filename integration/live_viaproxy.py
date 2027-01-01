@@ -53,20 +53,48 @@ class ViaFixture:
         self.process=None
         self.port=None
         self.ready=False
-    def start(self):
+    def start(self,*,require_status=True):
         check(sha256(self.jar)==VIA_SHA,"INPUT official ViaProxy 3.5.1 SHA256="+VIA_SHA)
         self.root.mkdir(mode=0o700,exist_ok=False)
         with socket.socket() as s:
             s.bind(("127.0.0.1",0)); self.port=s.getsockname()[1]
         # Only the exact fresh stack's loopback listener is a target. No wildcard
         # routing, legacy passthrough, account substitution or external accounts.
+        # Upstream CLI uses a generic YAML-like argument parser: numeric
+        # version names such as 26.4 become Double rather than the String
+        # expected by its protocol serializer. Use the official config mode
+        # with explicitly quoted strings and never expose a default wildcard.
+        config=self.root/"fixture.yml"
+        config.write_text(f"""config-version: 2
+frontend:
+  bind-address: "127.0.0.1:{self.port}"
+  online-mode: false
+  haproxy: false
+  compression-threshold: 256
+  suppress-packet-errors: false
+  wildcard-domain-handling: NONE
+proxy:
+  minecraft-account-index: -1
+  bungeecord-player-info-passthrough: false
+  allow-legacy-client-passthrough: false
+  rewrite-handshake-packet: true
+  rewrite-transfer-packets: true
+  fake-accept-resource-packs: false
+backend:
+  address: "127.0.0.1:{self.stack.vp}"
+  version: "26.4"
+  auth-method: NONE
+  betacraft-auth: false
+  allow-beta-pinging: false
+  haproxy: false
+  proxy-url: ""
+advanced:
+  ignore-protocol-translation-errors: false
+""")
+        config.chmod(0o600)
         command=[str(self.stack.a.java_home/"bin/java"),"-Djava.awt.headless=true",
                  "-DskipUpdateCheck=true","-Xms128M","-Xmx768M","-jar",str(self.jar),
-                 "cli","--bind-address",f"127.0.0.1:{self.port}",
-                 "--backend-address",f"127.0.0.1:{self.stack.vp}",
-                 "--backend-version","26.4","--auth-method","NONE",
-                 "--frontend-online-mode","false","--compression-threshold","256",
-                 "--allow-legacy-client-passthrough","false"]
+                 "config",str(config)]
         env=os.environ.copy(); env["VP_RUN_DIR"]=str(self.root)
         with (self.root/"raw.private.log").open("wb") as log:
             self.process=subprocess.Popen(command,cwd=self.root,env=env,stdin=subprocess.PIPE,
@@ -77,8 +105,19 @@ class ViaFixture:
                 print("FAIL VIA_PROCESS_EARLY_EXIT code="+str(self.process.returncode),flush=True)
                 raise RuntimeError("ViaProxy exited before readiness")
             log=(self.root/"raw.private.log").read_text(errors="replace")
+            if "Exception in thread" in log or "Failed to deserialize option" in log:
+                raise RuntimeError("ViaProxy startup configuration exception")
             if "Binding proxy server to" in log and not self.ready:
+                if f"Binding proxy server to 127.0.0.1:{self.port}" not in log:
+                    raise RuntimeError("ViaProxy bound-address mismatch")
                 try:
+                    if not require_status:
+                        # Listener-only preflight targets an intentionally unlistened
+                        # loopback socket and sends no Minecraft packets/credentials.
+                        with socket.create_connection(("127.0.0.1",self.port),timeout=1):
+                            pass
+                        print("PASS VIA_PREFLIGHT exact configured loopback listener",flush=True)
+                        self.ready=True; return
                     reported=status_ping(self.port,PROTOCOL)
                     print(f"PASS VIA_BOOT actual loopback status/pong reported_protocol={reported}",flush=True)
                     self.ready=True; return
