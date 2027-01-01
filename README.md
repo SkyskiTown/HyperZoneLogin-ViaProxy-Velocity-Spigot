@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: initial independent forwarding-core implementation (checkpoint 0002). Not an installable game plugin. No integration test passes or production release are claimed.**
+**Status: initial independent forwarding-core implementation (checkpoint 0002). 38/38 isolated synthetic core checks matched expected outcomes (including one documented replay limitation). Not an installable game plugin. No integration test passes or production release are claimed.**
 
 ## Requirements baseline
 
@@ -70,4 +70,4 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 ## Implementation checkpoints
 
 - [0001 — independent forwarding core, pre-test scope and evidence](docs/CHECKPOINT-0001.md); [failed compilation record](docs/results/0001-run-a.md).
-- [0002 — test compilation correction, pre-test checkpoint](docs/CHECKPOINT-0002.md). The library is not a game plugin; it must not be deployed as one.
+- [0002 — test compilation correction, pre-test checkpoint](docs/CHECKPOINT-0002.md). [Run A results](docs/results/0002-run-a.md) and [exact own core JAR](artifacts/core/0002/forwarding-core.jar). The library is not a game plugin; it must not be deployed as one.
