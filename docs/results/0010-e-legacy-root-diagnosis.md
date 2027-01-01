@@ -1,0 +1,26 @@
+# 0010-E — legacy login failure diagnosis (read-only, not a fix)
+
+## Evidence from the actual runs
+
+- Tested immutable source: `615856a4ed130a1d3ea13b7b45fc0089cc836057`. See [4.4.1](0010-d-legacy-4.4.1.md) and [4.4.2](0010-d-legacy-4.4.2.md) and [23/23 unit regressions](0010-d-unit.md).
+- Both real protocol-47 attempts in each of the two Velocity runs failed at login, before waiting-area play, before credential submission, and before backend admission. Both harnesses exited 1: 1/11 passed, 2/11 failed, 8/11 blocked. The passed check is the encrypted native registration prerequisite, not a legacy login success. Protocol 107 login was blocked; no mixed-version test passed.
+- In the actual Velocity output for **both instances of the failure on both versions**, HyperZoneLogin's OpenPreLoginEvent handler threw a NumberFormatException (the value was `000-1`, radix 16). The relevant stack frames were PCL2UUIDUtil.adjustUUIDForSkin_Match, PCL2UUIDUtil.isPCL2UUID, ExtraUuidUtils.matchType and OfflinePreLoginListener.onPreLogin. The initial login subsequently disconnected. In the matching ViaProxy output, the provider attempted to join an online-mode server; no valid account was configured, so it terminated the connection in Protocol26_4To26_3 LOGIN remapping. In contrast the original 778 client passed the native route in 0010-C. The fixture is intentionally offline authentication via HZL; 26.4 key exchange itself is not evidence of an online auth requirement.
+- These are sanitized findings, not copied raw logs. No user identity, secrets, world, database or upstream binaries are included.
+
+## Independently inspected dependency behavior
+
+Pinned ViaProxy 3.5.1 SHA-256 `d2e5a69bea90e3b5d9e1c8be182070f9af22b008d1ba2ddae998bd3961be660c`; official HZL weekly 26.W52.2-WEEKLY-12d55c6a SHA-256 `afea06c47e7c824a8c0323a7b479bc0b5f72c6f7e0de8ecba34fa51a13cbbee3`. Read-only Java 25 javap inspection (no upstream code modified or republished):
+- The embedded ViaBackwards `Protocol1_20_2To1_20` login conversion consumes optional UUID, substituting the nil UUID when absent. Older protocol-47 login hello has no UUID field; ordinary native fixture login uses a valid name-derived offline UUID. This provides a specific candidate root cause: a translated missing UUID can reach HZL's offline UUID classifier, trip its PCL2 UUID arithmetic, and prevent its intended pre-login classification.
+- ViaProxy's key-exchange path already checks the server authentication requirement before invoking the external account join routine. Suppressing that check or manufacturing an online-account claim would be an unsafe workaround, not a fix.
+- The outbound backend channel pipeline contains the Via translation codec before packet codec in the insertion order; outbound execution is reversed. A plugin using the official ViaProxy channel initialization event can prospectively inspect translated raw login payloads downstream of the Via codec, prior to frame/compression/encryption. This is an integration location to verify, not an implemented adapter.
+
+The exception and upstream nil-substitution logic are observed evidence. The exact UUID bytes at the actual HZL-facing wire boundary, the consequent authentication flag, and causal repair are **not yet measured**. Do not treat the candidate root cause as proven or claim that a change has fixed it.
+
+## Next checkpoint (before any new execution)
+
+1. Persist original diagnostic/adapter implementation, fixture, scope and negative tests to main; read back against the exact commit. Verify actual translated login UUID, auth request semantics and HZL event outcome without recording credentials, personal IDs or raw payloads.
+2. Only if the nil placeholder is confirmed, implement an independent GPL-3.0-or-later ViaProxy plugin, narrowly scoped to an explicit configured local HZL/Velocity target, verified older protocols without login UUID fields, correct connection state, exact validated login name and nil-only UUID. Convert that missing offline input to the canonical offline-name UUID; do not alter non-nil identities, online account/modern flows, authentication flags, encryption, session proof, or trusted forwarding. HZL remains authoritative for account identity and login. No changes to official ViaProxy/HZL or original game core. Reject malformed inputs; default disabled until explicit safe target configuration. This is a candidate design, not a shipped feature.
+3. Exercise negative and positive cases, then reproduce 0010-D on both stable Velocity candidates, rerun the 0010-C native regression, and compare actual authenticated backend identity and denial/reconnect outcomes. If a prerequisite fails, record it and do not claim downstream passes.
+4. Continue protocol matrix and pre-Netty families only after actual authenticated translated entry is established. Production secure ingress and original authenticated addresses remain separate open gates; isolated synthetic loopback plaintext was never authorization for production use.
+
+No new executable/JAR was produced by 0010-D/E. Prior own admission JARs were read back and byte-verified for this checkpoint. No release, deployment, other repo or branch changes. All full release gates remain open.
