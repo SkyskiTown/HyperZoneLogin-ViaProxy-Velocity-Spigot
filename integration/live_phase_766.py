@@ -16,9 +16,24 @@ from live_viaproxy_bridge import BridgeFixture
 
 NEW_SHA = "287d9f22f1ffc481e099d6d42cb4fed9e14ee95d33b846d6d0497843a8d3c792"
 BRIDGE_SHA = "4f6802e7efffa7490c7a88497444b777565aeba7587b922a9f226cbef7ba7eaa"
-# Exact two visible messages from pinned HZL messages/auth-offline/en_us.conf.
-REGISTER_OK = "Registration successful, and you have been logged in automatically."
-LOGIN_OK = "Login successful!"
+# Exact two message keys from both pinned HZL locale files
+# messages/auth-offline/{en_us,zh_cn}.conf; no arbitrary or generic success text.
+REGISTER_OK = ("Registration successful, and you have been logged in automatically.",
+               "已成功注册，已为你自动登录")
+LOGIN_OK = ("Login successful!", "已成功登录！")
+
+
+def receipt_kind(text):
+    if not text.startswith("[HyperZoneLogin] "):
+        return None
+    body = text[len("[HyperZoneLogin] "):]
+    for lang, message in zip(("en_us", "zh_cn"), REGISTER_OK):
+        if body == message:
+            return ("registration", lang)
+    for lang, message in zip(("en_us", "zh_cn"), LOGIN_OK):
+        if body == message:
+            return ("login", lang)
+    return None
 
 
 class ExperimentStack(Stack):
@@ -47,19 +62,22 @@ class EvidenceClient(Client766):
         elif pid == CB["chat"]:
             text = system_chat_text(data)
             resumed = self.reconfigurations > 0 and self.config_completions == self.reconfigurations + 1
-            if REGISTER_OK in text:
-                self.received["registration"] += 1
-                self.received["registration_resumed"] += int(resumed)
-            if LOGIN_OK in text:
-                self.received["login"] += 1
-                self.received["login_resumed"] += int(resumed)
+            kind = receipt_kind(text)
+            if text.startswith("[HyperZoneLogin] "):
+                self.received["hzl_visible"] += 1
+            if kind:
+                message, lang = kind
+                self.received[message] += 1
+                self.received[message + "_resumed"] += int(resumed)
+                self.received[message + "_" + lang] += 1
         super().handle_play(pid, data)
 
     def __exit__(self, *exc):
         self.evidence.append(self.received.copy())
         print("PHASE_CLIENT_RECEIPT " + " ".join(
             f"{k}={self.received[k]}" for k in (
-                "reconfigure", "registration", "registration_resumed", "login", "login_resumed")),
+                "reconfigure", "registration", "registration_resumed", "login", "login_resumed",
+                "hzl_visible", "registration_en_us", "registration_zh_cn", "login_en_us", "login_zh_cn")),
             flush=True)
         super().__exit__(*exc)
 

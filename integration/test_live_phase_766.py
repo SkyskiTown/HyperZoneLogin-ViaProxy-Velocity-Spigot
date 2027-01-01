@@ -3,7 +3,7 @@ import contextlib
 import io
 import unittest
 from collections import Counter
-from live_phase_766 import check_receipt, phase_markers
+from live_phase_766 import check_receipt, phase_markers, receipt_kind
 
 class PhaseEvidenceTests(unittest.TestCase):
     def quiet(self, call, *args):
@@ -40,3 +40,14 @@ class PhaseEvidenceTests(unittest.TestCase):
     def test_control_cannot_claim_hook(self):
         self.assertTrue(self.quiet(phase_markers, "ordinary log\n", "control", 350))
         self.assertFalse(self.quiet(phase_markers, "HZLVPS_PHASE armed\n", "control", 350))
+
+
+    def test_exact_pinned_bilingual_messages_only(self):
+        self.assertEqual(receipt_kind("[HyperZoneLogin] Login successful!"), ("login", "en_us"))
+        self.assertEqual(receipt_kind("[HyperZoneLogin] 已成功登录！"), ("login", "zh_cn"))
+        self.assertEqual(receipt_kind("[HyperZoneLogin] Registration successful, and you have been logged in automatically."), ("registration", "en_us"))
+        self.assertEqual(receipt_kind("[HyperZoneLogin] 已成功注册，已为你自动登录"), ("registration", "zh_cn"))
+        for value in ("Login successful!", "[Other] Login successful!",
+                      "[HyperZoneLogin] not Login successful!", "[HyperZoneLogin] 已成功登录！extra",
+                      "[HyperZoneLogin] You are already logged in."):
+            self.assertIsNone(receipt_kind(value))
