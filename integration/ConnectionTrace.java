@@ -61,7 +61,7 @@ class ConnectionTrace {
     static void frames(ThreadReference thread) throws IncompatibleThreadStateException {
         for (StackFrame f:thread.frames(0,Math.min(thread.frameCount(),14))) {
             Location l=f.location();
-            System.out.println("FRAME "+l.declaringType().name()+"."+l.method().name()+":"+l.lineNumber());
+            System.out.println("FRAME "+l.declaringType().name()+"."+l.method().name()+":"+l.lineNumber()+" bci="+l.codeIndex());
         }
     }
     public static void main(String[] args) throws Exception {
