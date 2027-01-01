@@ -3,6 +3,7 @@ package org.hzlvps.velocity;
 
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.player.ServerLoginPluginMessageEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
@@ -11,6 +12,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.proxy.VelocityServer;
 import com.velocitypowered.proxy.config.PlayerInfoForwarding;
 import java.nio.file.Path;
+import icu.h2l.api.event.connection.OpenPreLoginEvent;
 import org.slf4j.Logger;
 
 /** Experimental HZL companion. No change to HZL, server core or client-facing auth. */
@@ -20,6 +22,7 @@ public final class VelocityAdmissionPlugin {
     private final Path directory;
     private final Logger logger;
     private AdmissionConfig config;
+    private volatile boolean isolatedPhase;
 
     @Inject
     public VelocityAdmissionPlugin(ProxyServer proxy, @DataDirectory Path directory, Logger logger) {
@@ -30,6 +33,7 @@ public final class VelocityAdmissionPlugin {
 
     @Subscribe
     public synchronized void initialize(ProxyInitializeEvent event) {
+        isolatedPhase = false;
         if (config != null) { config.close(); config = null; }
         try {
             String version = proxy.getVersion().getVersion();
@@ -50,11 +54,24 @@ public final class VelocityAdmissionPlugin {
                 logger.warn("Admission proof disabled: registered target mismatch");
                 return;
             }
+            try {
+                isolatedPhase = IsolatedPhaseCompatibility.enabled(directory);
+            } catch (Exception | LinkageError refused) {
+                candidate.close();
+                throw refused;
+            }
             config = candidate;
+            if (isolatedPhase) logger.info("HZLVPS_PHASE enabled isolated loopback only");
             logger.info("Experimental admission proof responder initialized; backend/world admission not validated");
         } catch (Exception | LinkageError refused) {
             logger.warn("Admission proof disabled: configuration or dependency validation failed");
         }
+    }
+
+    @Subscribe(priority = Short.MAX_VALUE)
+    public EventTask installPhaseBarrier(OpenPreLoginEvent event) {
+        if (!isolatedPhase) return null;
+        return EventTask.resumeWhenComplete(IsolatedPhaseCompatibility.install(event.getChannel(), logger));
     }
 
     @Subscribe(priority = Short.MIN_VALUE)
@@ -64,6 +81,7 @@ public final class VelocityAdmissionPlugin {
 
     @Subscribe
     public synchronized void shutdown(ProxyShutdownEvent event) {
+        isolatedPhase = false;
         if (config != null) { config.close(); config = null; }
     }
 }

@@ -32,4 +32,5 @@ cp LICENSES/GPL-3.0-or-later.txt LICENSES/AGPL-3.0-or-later.txt "$out/main/META-
 cp velocity/NOTICE.txt "$out/main/META-INF/NOTICE.txt"
 "$jar" --create --date=2027-01-01T00:00:00Z --file "$out/hzlvps-admission.jar" -C "$out/main" .
 "$java" -cp "$out/main:$out/test:$VELOCITY_JAR:$HZL_JAR" org.hzlvps.velocity.VelocityAdmissionTest "$out/fixtures"
+"$java" -cp "$out/main:$out/test:$VELOCITY_JAR:$HZL_JAR" org.hzlvps.velocity.PhaseChatBarrierTest "$out/fixtures"
 sha256sum "$out/hzlvps-admission.jar"
