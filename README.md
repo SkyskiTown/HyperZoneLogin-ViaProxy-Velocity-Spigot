@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: checkpoint 0012-C6J — C6I corrected isolated 779→778 key exchange (34/34 original actual, 8/8 confirmed; 4.4.2 exact login-receipt timing NOT PASS). C6I selected native/mixed regression 56/56; 5/6 full selected scenarios accepted, 90/90 original assertions. New C6J phase artifact independently built, 19/19 phase per candidate; actual C6J tests pending. Python 153/153; public hosted Java core/Velocity 141/141 and ViaProxy 62/62 + peer 42/42. Full gates open; not deployable.**
+**Status: checkpoint 0012-C6J — both Velocity 4.4.1 and 4.4.2 pass the isolated 26.4.1→26.4 selected actual 34/34 auth/gameplay plus exact receipt timing and 8/8 encrypted hop confirmations; genuine early receipt exercised on 4.4.2. C6I selected prior native/mixed 56/56 on old phase; C6J needs other earlier-family real regression. Python 153/153; public Java core/Velocity 141/141 and ViaProxy 62/62 + peer 42/42. Historical failures retained; zero full 67-family suites accepted, not deployable.**
 
 ## Requirements baseline
 
@@ -122,4 +122,4 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - **0012-C6E second batch — 340 and 393:** [48/48 and exact continuation](docs/results/0012-c6e-second-summary.md), all four services stacks complete. C6F prior native and mixed revalidation next.
 
 - **0012-C6I — actual key-binding correction:** [prebuild](docs/CHECKPOINT-0012-C6I-BUILD.md), [build and peer result](docs/results/0012-c6i-build.md), [exact JAR](artifacts/viaproxy/0012-C6I/hzlvps-legacy-compatibility.jar), [selected actual 779 results](docs/results/0012-c6i-779-summary.md). 34/34 original assertions, 8/8 encryption confirmation, but only 4.4.1 fulfills all required conditions; 4.4.2 receipt timing remains NOT PASS. Previous negative result preserved. [Additional selected regression 56/56](docs/results/0012-c6i-regression-summary.md).
-- **0012-C6J — experimental receipt-order barrier:** [source-before-build](docs/CHECKPOINT-0012-C6J-BUILD.md), [actual local/CI build](docs/results/0012-c6j-build.md), [exact own JAR](artifacts/velocity/0012-C6J/hzlvps-admission.jar), [real live acceptance requirements](docs/CHECKPOINT-0012-C6J-LIVE.md). Live tests pending; prior C6I failure retained.
+- **0012-C6J — experimental receipt-order barrier:** [source-before-build](docs/CHECKPOINT-0012-C6J-BUILD.md), [actual local/CI build](docs/results/0012-c6j-build.md), [exact own JAR](artifacts/velocity/0012-C6J/hzlvps-admission.jar), [real live acceptance requirements](docs/CHECKPOINT-0012-C6J-LIVE.md). [Actual dual-candidate 779 results 34/34 and handoff](docs/results/0012-c6j-779-summary.md); exact receipt/phase/keys all PASS, early race exercised on 4.4.2. Prior C6I failure retained; earlier family regressions with this exact C6J phase artifact still pending.

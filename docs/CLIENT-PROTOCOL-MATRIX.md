@@ -76,7 +76,7 @@ Sources:
 | 26.2 | 776 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.3 | 777 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 17/17 per candidate on exact C6B experimental artifact, wire/status, encrypted-only refusal, actual 45s shared world, phase/bridge exact; full suite open |
-| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: C6I original actual 34/34 (both candidates), key confirmation 8/8; 4.4.1 selected scenario PASS, 4.4.2 mandatory receipt timing NOT PASS. Historical C6G 0/34 retained; full suite open |
+| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: C6J actual 17/17 each candidate, exact receipt/phase/bridge/keys PASS, 8/8 encrypted hop confirmation; real early-held=1 on 4.4.2. Earlier C6G and C6I failures retained; full suite open |
 
 ## Required suite per family
 
@@ -139,3 +139,6 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 [Exact C6I results](results/0012-c6i-779-summary.md): original actual 34/34 with both candidates completing actual authentication and 45s shared world. 8/8 encrypted hop confirmations; only 1/2 full selected scenarios accepted due to exact visible receipt timing on 4.4.2. Do not count as full family acceptance. Prior eight families tested on old bridge, C6I regression open. All complete suites open.
 
 [C6I selected native/mixed regression](results/0012-c6i-regression-summary.md): 56/56 original, four full selected cases. 47/107/778 reverified on C6I bridge + C6B phase; 5/6 total C6I scenarios with 90/90 original assertions (one mandatory receipt gate failed). Other previous families remain tied to earlier artifacts. C6J new phase JAR not yet live accepted.
+
+## 0012-C6J dual-candidate selected 779 actual receipt regression
+[Exact C6J results and next handoff](results/0012-c6j-779-summary.md): 34/34 original, exact receipt timing and phase/bridge/keys all pass, 4.4.2 genuine early capture/release. Nine families now have narrow real evidence across distinct pinned artifacts; only protocol 779 on C6J+C6I exact pair at this checkpoint. Prior eight families must be retested on C6J. No complete family acceptance. Full 67-family evidence, earliest pre-Netty clients, original address, secure ingress, graphical/complete gameplay, mixed continuity, prior first-start stall, external auth and lifecycle remain open.

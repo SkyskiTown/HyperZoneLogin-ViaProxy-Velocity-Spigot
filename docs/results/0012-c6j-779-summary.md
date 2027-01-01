@@ -1,0 +1,16 @@
+# C6J — selected 779 actual login/gameplay and exact phase receipt: PASS
+
+Exact [source-before-build](../CHECKPOINT-0012-C6J-BUILD.md), [actual reproducible build](0012-c6j-build.md), [source/artifact-before-live](../CHECKPOINT-0012-C6J-LIVE.md), live pin commit `06c7294619aeeaa5c4388c7226dbe2d4b9a7a2e9`. Official original Spigot 26.4, Velocity 4.4.1 and 4.4.2, official HZL 26.W52.2 weekly, 47 runtime dependencies and official ViaProxy 3.5.1 unchanged. Own phase C6J SHA-256 f990e5255683901a281577c54d5c4edd1ea3806c544c3074194f8486a3d5b58a; own bridge C6I SHA-256 f203b92fefe44a09a5db10e071bc0e101168795e47af016d32712a222490705a; own Spigot 0005 unchanged. Fresh sequential private loopback, no external accounts/debugger.
+
+| Candidate | Original actual | Exact receipt | Key/phase/bridge | Early held / total held | Runner / service exit | Outcome |
+|---|---:|---|---|---|---|---|
+| [4.4.2](0012-c6j-4.4.2-779.md) | 17/17 | True (login_resumed=1) | True/True/True | 1 / 1 | 0 / 0,0,0 | PASS |
+| [4.4.1](0012-c6j-4.4.1-779.md) | 17/17 | True (login_resumed=1) | True/True/True | 0 / 1 | 0 / 0,0,0 | PASS |
+
+**34/34 original selected actual assertions** (failed=0 blocked=0), 2/2 whole selected scenarios, 8/8 exact actual hop encryption confirmation, 2/2 runner and 6/6 service exits zero. Real actual native phase markers show the formerly failing 4.4.2 early receipt preceding original start, held and released once; actual client received it after full resumed PLAY. 4.4.1 confirms conventional after-start queue preserved, actual client success timing verified. Two live 45s shared-world tests, proper wrong-password rejection, no early backend join, real original Spigot chunks/Bukkit help/peer cleanup. No authentication granting or upstream modifications. Historical C6G 0/34 and C6I 4.4.2 exact receipt failure remain independently recorded, not relabeled.
+
+Public CI: core 38/38, admission 35/35, each Velocity candidate 15/15 admission and 19/19 phase = 141/141 in [run 53176157602](https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot/actions/runs/53176157602); [protocol CI 53176350444](https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot/actions/runs/53176350444) 153/153 plus same local 153/153. C6I ViaProxy prior local/public original and new 62/62, both receiving libraries 42/42, hashes identical. C6I selected native/mixed 56/56 is on C6B phase, not C6J; 200/200 C6D/E/F remains older-artifact evidence.
+
+## Next handoff
+
+First run exact C6J+C6I artifacts through the earlier 766 normal/delayed, 5/340/393/759 and native 778 / mixed 47+107 selected actual suites (same prior assertions, no weakening; preserve actual results). 4.4.2 independent earlier initial-config stall remains separate; investigate reproducibly. Then all remaining mandatory concrete versions/families, begin genuine pre-Netty 1.6.4 adapter work before 1.0, with approved secure ingress, verified original address, cross-version concurrency/same-account continuity, completeness, malformed/lifecycle, external-account and graphical client gates. Protocol 779 is now narrow selected real evidence on both candidates only; zero complete C01–C10 suites across 67 families, not production/deployable. No formal release, private artifacts/raw data, or modified original JARs published.
