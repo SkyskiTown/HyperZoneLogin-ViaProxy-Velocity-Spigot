@@ -1,0 +1,8 @@
+HyperZoneLogin-ViaProxy-Velocity-Spigot — independently authored Spigot backend guard.
+SPDX-License-Identifier: GPL-3.0-or-later
+Corresponding source/test/build definitions:
+https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot
+References Bukkit/Spigot, Minecraft server runtime, Mojang Authlib and Netty interfaces for interoperability.
+No upstream source, server binaries, library binaries or Minecraft assets included.
+Original server artifacts remain external and subject to their own licenses/EULA.
+Experimental and isolated testing only; not a release or public deployment configuration.

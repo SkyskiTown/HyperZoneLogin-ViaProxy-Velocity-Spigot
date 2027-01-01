@@ -1,0 +1,7 @@
+name: HZLVPSFixtureObserver
+main: org.hzlvps.spigot.probe.FixtureObserver
+version: 0.0.5-test
+api-version: '26.4'
+load: STARTUP
+depend: [HZLVPSAdmissionBackend]
+description: Isolated test-only passive fixture observer. Never deploy.

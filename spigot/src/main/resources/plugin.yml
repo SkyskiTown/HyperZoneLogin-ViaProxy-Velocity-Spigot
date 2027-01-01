@@ -1,0 +1,6 @@
+name: HZLVPSAdmissionBackend
+main: org.hzlvps.spigot.SpigotAdmissionPlugin
+version: 0.0.5-dev
+api-version: '26.4'
+load: STARTUP
+description: Experimental Spigot backend login proof guard
