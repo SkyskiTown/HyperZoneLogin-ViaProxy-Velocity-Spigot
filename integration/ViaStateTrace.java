@@ -12,7 +12,9 @@ class ViaStateTrace {
     static final String IN=ROOT+"client2proxy.Client2ProxyHandler";
     static final String OUT=ROOT+"proxy2server.Proxy2ServerHandler";
     static final String INFO="com.viaversion.viaversion.connection.ProtocolInfoImpl";
-    static final Set<String> TARGETS=Set.of(SESSION,IN,OUT,INFO);
+    static final String USER="com.viaversion.viaversion.connection.UserConnectionImpl";
+    static final String PIPE="com.viaversion.viaversion.protocol.ProtocolPipelineImpl";
+    static final Set<String> TARGETS=Set.of(SESSION,IN,OUT,INFO,USER,PIPE);
     static final Set<String> STATES=Set.of("HANDSHAKING","STATUS","LOGIN","CONFIGURATION","PLAY","TRANSFER");
     static Value field(ObjectReference o,String name) {
         if(o==null) return null;
@@ -25,6 +27,13 @@ class ViaStateTrace {
         if(name instanceof StringReference s && STATES.contains(s.value())) return s.value();
         return "?";
     }
+    static String direction(Value v) {
+        Value name=field(object(v),"name");
+        if(name instanceof StringReference s && Set.of("CLIENTBOUND","SERVERBOUND").contains(s.value()))
+            return s.value();
+        return "?";
+    }
+    static int number(Value v) { return v instanceof IntegerValue n?n.value():-1; }
     static void arm(VirtualMachine vm,ReferenceType t) {
         for(Method m:t.methods()) {
             String type=t.name(), method=m.name();
@@ -32,7 +41,11 @@ class ViaStateTrace {
                 m.signature().equals("(Lio/netty/channel/ChannelHandlerContext;Lnet/raphimc/netminecraft/packet/Packet;)V");
             boolean transition=type.equals(SESSION) && Set.of("setC2pConnectionState","setP2sConnectionState").contains(method);
             boolean translator=type.equals(INFO) && Set.of("setClientState","setServerState").contains(method);
-            if(!packet&&!transition&&!translator) continue;
+            boolean pre=type.equals(PIPE) && method.equals("transform")
+                && m.signature().equals("(Lcom/viaversion/viaversion/api/protocol/packet/Direction;Lcom/viaversion/viaversion/api/protocol/packet/State;Lcom/viaversion/viaversion/api/protocol/packet/PacketWrapper;)V");
+            boolean post=type.equals(USER) && method.equals("writeToBuffer")
+                && m.signature().equals("(Lcom/viaversion/viaversion/protocol/packet/PacketWrapperImpl;Lio/netty/buffer/ByteBuf;II)V");
+            if(!packet&&!transition&&!translator&&!pre&&!post) continue;
             BreakpointRequest r=vm.eventRequestManager().createBreakpointRequest(m.location());
             r.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD);
             r.enable();
@@ -50,7 +63,30 @@ class ViaStateTrace {
         String type=b.location().declaringType().name(), method=b.location().method().name();
         List<Value> args=f.getArgumentValues();
         ObjectReference self=f.thisObject();
-        if(type.equals(SESSION)) {
+        if(type.equals(PIPE)) {
+            ObjectReference wrapper=object(args.get(2));
+            int id=number(field(wrapper,"id"));
+            ObjectReference uc=object(field(wrapper,"userConnection"));
+            if(wrapper!=null && uc!=null && direction(args.getFirst()).equals("CLIENTBOUND") &&
+                (id==125 || state(args.get(1)).equals("CONFIGURATION"))) {
+                System.out.println("BEFORE#"+uc.uniqueID()+" wrapper="+wrapper.uniqueID()+
+                    " direction=CLIENTBOUND state="+state(args.get(1))+" original="+id);
+            }
+        } else if(type.equals(USER)) {
+            // Pinned transform() calls this method after the pipeline completes.
+            // Never inspect the ByteBuf, wrapper value lists or packet contents.
+            StackFrame caller=b.thread().frame(1);
+            if(!caller.location().declaringType().name().equals(USER)||!caller.location().method().name().equals("transform"))
+                return;
+            ObjectReference wrapper=object(args.getFirst());
+            int old=number(args.get(2)), mapped=number(field(wrapper,"id"));
+            ObjectReference info=object(field(self,"protocolInfo"));
+            if(wrapper!=null && direction(caller.getArgumentValues().get(1)).equals("CLIENTBOUND") &&
+                (old==125 || mapped==125 || state(field(info,"serverState")).equals("CONFIGURATION"))) {
+                System.out.println("AFTER#"+self.uniqueID()+" wrapper="+wrapper.uniqueID()+" direction=CLIENTBOUND original="+old+
+                    " mapped="+mapped+" client="+state(field(info,"clientState"))+" server="+state(field(info,"serverState")));
+            }
+        } else if(type.equals(SESSION)) {
             System.out.println("SESSION#"+self.uniqueID()+" "+method+" next="+state(args.getFirst())+" "+states(self));
         } else if(type.equals(INFO)) {
             System.out.println("TRANSLATOR#"+self.uniqueID()+" "+method+" next="+state(args.getFirst())+
@@ -91,7 +127,7 @@ class ViaStateTrace {
             }
             System.out.println("ATTACHED state metadata only");
             int hits=0;
-            while(hits<3000) {
+            while(hits<6000) {
                 EventSet events=vm.eventQueue().remove();
                 try {
                     for(Event e:events) {
