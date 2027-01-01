@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 final class PhaseChatBarrier extends ChannelDuplexHandler {
     static final int MAX_PENDING = 32;
     static final long TIMEOUT_MS = 15000;
-    private enum Phase { IDLE, WAIT_CONFIG, WAIT_PLAY, CLOSED }
+    private enum Phase { IDLE, WAIT_START, WAIT_CONFIG, WAIT_PLAY, CLOSED }
     private record Held(Object message, ChannelPromise promise) {}
     private final Supplier<StateRegistry> state;
     private final BooleanSupplier outpreRelease;
@@ -49,7 +49,7 @@ final class PhaseChatBarrier extends ChannelDuplexHandler {
         this.clock = Objects.requireNonNull(clock);
     }
 
-    private boolean holding() {return phase == Phase.WAIT_CONFIG || phase == Phase.WAIT_PLAY;}
+    private boolean holding() {return phase == Phase.WAIT_START || phase == Phase.WAIT_CONFIG || phase == Phase.WAIT_PLAY;}
 
     @Override
     public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) {
@@ -64,24 +64,44 @@ final class PhaseChatBarrier extends ChannelDuplexHandler {
             promise.tryFailure(new ClosedChannelException());
             return;
         }
-        if (message instanceof StartUpdatePacket && holding()) {
+        if (message instanceof StartUpdatePacket && holding() && phase != Phase.WAIT_START) {
             ReferenceCountUtil.safeRelease(message);
             promise.tryFailure(new IllegalStateException("duplicate configuration transition"));
             fail(ctx, "duplicate-transition");
             return;
         }
+        if (phase == Phase.WAIT_START && message instanceof StartUpdatePacket
+            && (state.get() != StateRegistry.PLAY || !outpreRelease.getAsBoolean())) {
+            ReferenceCountUtil.safeRelease(message);
+            promise.tryFailure(new IllegalStateException("early receipt without matching transition"));
+            fail(ctx, "early-transition-mismatch");
+            return;
+        }
         if (message instanceof StartUpdatePacket && state.get() == StateRegistry.PLAY && outpreRelease.getAsBoolean()) {
+            boolean early = phase == Phase.WAIT_START;
             phase = Phase.WAIT_CONFIG;
             firstAck = finalAck = false;
-            deadline = clock.getAsLong() + TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MS);
+            if (!early) deadline = clock.getAsLong() + TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MS);
             marker.accept("start");
             // Same trusted original StartUpdate, no state changes or synthetic ACK.
             if (!promise.isVoid()) promise.addListener(f -> {
                 if (!f.isSuccess() && holding()) fail(ctx, "start-write-failed");
             });
             ctx.write(message, promise);
-            if (holding()) poll = ctx.executor().scheduleAtFixedRate(() -> advance(ctx), 25, 25, TimeUnit.MILLISECONDS);
+            if (holding() && poll == null) poll = ctx.executor().scheduleAtFixedRate(() -> advance(ctx), 25, 25, TimeUnit.MILLISECONDS);
             return;
+        }
+        // The original login command can send its already authenticated receipt
+        // while the original outpre release task is still queued. Observe only
+        // that exact receipt in the pinned waiting handler and initial PLAY.
+        // No receipt can cause a state change or release; original Start and both
+        // real acknowledgements remain mandatory. The total bound begins here.
+        if (phase == Phase.IDLE && state.get() == StateRegistry.PLAY && outpreRelease.getAsBoolean()
+            && message instanceof SystemChatPacket chat && ExactLoginReceipt.matches(chat)) {
+            phase = Phase.WAIT_START;
+            deadline = clock.getAsLong() + TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MS);
+            marker.accept("early-held");
+            poll = ctx.executor().scheduleAtFixedRate(() -> advance(ctx), 25, 25, TimeUnit.MILLISECONDS);
         }
         if (holding() && message instanceof SystemChatPacket) {
             if (pending.size() >= MAX_PENDING) {

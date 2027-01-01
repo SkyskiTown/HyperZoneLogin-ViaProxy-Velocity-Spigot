@@ -2,6 +2,11 @@
 package org.hzlvps.velocity;
 
 import com.velocitypowered.proxy.protocol.StateRegistry;
+import com.velocitypowered.api.network.ProtocolVersion;
+import com.velocitypowered.proxy.protocol.packet.chat.ChatType;
+import com.velocitypowered.proxy.protocol.packet.chat.ComponentHolder;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.HoverEvent;
 import com.velocitypowered.proxy.protocol.packet.chat.SystemChatPacket;
 import com.velocitypowered.proxy.protocol.packet.config.FinishedUpdatePacket;
 import com.velocitypowered.proxy.protocol.packet.config.StartUpdatePacket;
@@ -59,6 +64,12 @@ public final class PhaseChatBarrierTest {
         }
         @Override public void close() {channel.finishAndReleaseAll();}
     }
+
+    private static SystemChatPacket chat(Component component, ChatType type) {
+        return new SystemChatPacket(new ComponentHolder(ProtocolVersion.MINECRAFT_26_4, component), type);
+    }
+    private static SystemChatPacket login() {return chat(Component.text("[HyperZoneLogin] ")
+        .append(Component.text("已成功登录！")), ChatType.SYSTEM);}
 
     public static void main(String[] args) throws Exception {
         test("PHASE-001 absent opt-in disabled", () -> {
@@ -149,6 +160,61 @@ public final class PhaseChatBarrierTest {
             try (Fixture f=new Fixture()) {
                 f.start();ChannelPromise p=f.write(new SystemChatPacket());f.channel.pipeline().remove(f.gate);
                 check(!f.channel.isActive() && p.isDone() && !p.isSuccess() && f.marks.contains("failed reason=removed"));
+            }
+        });
+        test("PHASE-013 exact visible bilingual receipts only", () -> {
+            check(ExactLoginReceipt.matches(login()));
+            check(ExactLoginReceipt.matches(chat(Component.text("[HyperZoneLogin] Login successful!"), ChatType.SYSTEM)));
+            check(!ExactLoginReceipt.matches(chat(Component.text("[HyperZoneLogin] Login successful!"), ChatType.GAME_INFO)));
+            check(!ExactLoginReceipt.matches(chat(Component.text("ordinary").hoverEvent(HoverEvent.showText(Component.text("[HyperZoneLogin] Login successful!"))), ChatType.SYSTEM)));
+            check(!ExactLoginReceipt.matches(chat(Component.text("[HyperZoneLogin] 已成功注册，已为你自动登录"), ChatType.SYSTEM)));
+            check(!ExactLoginReceipt.matches(chat(Component.text("[HyperZoneLogin] Login successful! extra"), ChatType.SYSTEM)));
+            check(!ExactLoginReceipt.matches(chat(Component.translatable("[HyperZoneLogin] Login successful!"), ChatType.SYSTEM)));
+        });
+        test("PHASE-014 early exact receipt waits for original start and real ACKs", () -> {
+            try (Fixture f=new Fixture()) {
+                var login=login();ChannelPromise receipt=f.write(login);
+                check(!receipt.isDone() && f.channel.readOutbound()==null && f.marks.equals(List.of("early-held","held")));
+                f.start();f.ack();
+                check(!receipt.isDone() && f.channel.readOutbound()==null);
+                f.ack();check(receipt.isSuccess() && f.channel.readOutbound()==login && f.marks.contains("released count=1"));
+            }
+        });
+        test("PHASE-015 non-outpre exact receipt is unchanged", () -> {
+            try (Fixture f=new Fixture()) {
+                f.target.set(false);var login=login();
+                check(f.write(login).isSuccess() && f.channel.readOutbound()==login && f.marks.isEmpty());
+            }
+        });
+        test("PHASE-016 early receipt cannot fabricate a transition", () -> {
+            try (Fixture f=new Fixture()) {
+                ChannelPromise p=f.write(login());f.state.set(StateRegistry.CONFIG);f.ack();
+                check(!p.isDone() && f.channel.readOutbound()==null);
+                f.time.set(TimeUnit.MILLISECONDS.toNanos(PhaseChatBarrier.TIMEOUT_MS));
+                f.write(new SystemChatPacket());
+                check(!p.isSuccess() && p.isDone() && !f.channel.isActive() && f.marks.contains("failed reason=timeout"));
+            }
+        });
+        test("PHASE-017 early receipt plus later chat retain FIFO", () -> {
+            try (Fixture f=new Fixture()) {
+                var a=login();var b=new SystemChatPacket();
+                ChannelPromise p=f.write(a), q=f.write(b);f.start();f.ack();f.ack();
+                check(p.isSuccess() && q.isSuccess() && f.channel.readOutbound()==a && f.channel.readOutbound()==b);
+            }
+        });
+        test("PHASE-018 early receipt mismatched release fails closed", () -> {
+            try (Fixture f=new Fixture()) {
+                ChannelPromise p=f.write(login());f.target.set(false);
+                ChannelPromise start=f.write(StartUpdatePacket.INSTANCE);
+                check(!start.isSuccess() && start.isDone() && !p.isSuccess() && p.isDone() && !f.channel.isActive());
+            }
+        });
+        test("PHASE-019 early receipt retains original timeout across start", () -> {
+            try (Fixture f=new Fixture()) {
+                ChannelPromise p=f.write(login());
+                f.time.set(TimeUnit.MILLISECONDS.toNanos(PhaseChatBarrier.TIMEOUT_MS-1));f.start();
+                f.time.set(TimeUnit.MILLISECONDS.toNanos(PhaseChatBarrier.TIMEOUT_MS));f.write(new SystemChatPacket());
+                check(p.isDone() && !p.isSuccess() && !f.channel.isActive());
             }
         });
         System.out.println("PHASE_RESULT passed="+passed+" failed="+failed);
