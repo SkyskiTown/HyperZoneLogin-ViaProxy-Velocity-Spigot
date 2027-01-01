@@ -1,0 +1,8 @@
+# C6B experimental barrier — 4.4.1, ACK delay 0 ms, NOT ACCEPTED
+
+Source `115fa56296a4b8a6045cf665469c17482e8905a2` (261/261 Git blobs verified before testing); [predeclared checkpoint](../CHECKPOINT-0012-C6B-LIVE.md); exact command, barrier mode, 4.4.1, delay 0, published own JAR SHA-256 `287d9f22f1ffc481e099d6d42cb4fed9e14ee95d33b846d6d0497843a8d3c792`. Original Spigot, HZL, official Velocity/ViaProxy and locked dependencies as required. Fresh independent test, no debugger.
+
+- Real strict C766-001..012: **12/12, failed=0 blocked=0**. Registration and DB/profile persistence, initial backend reconfiguration/chunks/batch/help, first departure, wrong password fail counter and no backend admission, correct password same identity with fail count cleared, actual backend reconfiguration/chunks/batch/help, final departure all observed. No config:125 exception.
+- Barrier actual marker: enabled=1, armed=3, starts=2, held=1, released=[0, 1], failed=0, exact=True. Original bridge enabled=1 no normalizations/rejections, exact=True.
+- Actual preregistered additional client receipt check **FAILED**: registration and correct login visible English text counts both 0 (all sessions; reconfiguration counts 1,0,1). Cannot assert that success chat was delivered based on barrier log alone. The English-only expectation may be a locale mismatch; pinned HZL also has zh_cn messages, not yet tested. Retain this failure; no replacement or relaxed packet validation.
+- Final auth=True receipt=False markers=True bridge=True; runner exit 1; all three isolated processes exit 0. No production or family advancement. Preserve no-debug evidence separate from prior JDI pass; no full acceptance until exact actual delivery proof plus remaining candidate and regressions.
