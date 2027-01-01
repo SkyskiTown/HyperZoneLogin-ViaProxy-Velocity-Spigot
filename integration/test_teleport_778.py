@@ -3,7 +3,7 @@
 import math
 import struct
 import unittest
-from live_hzl_auth import teleport_ack, FixtureError
+from live_hzl_auth import teleport_ack, FixtureError, INITIAL_POSE
 from live_stack_boot import vint
 
 class TeleportTest(unittest.TestCase):
@@ -25,6 +25,10 @@ class TeleportTest(unittest.TestCase):
     def test_motion_flags_not_pose_flags(self):
         _,pose=teleport_ack(self.payload(flags=0x1e0),None)
         self.assertEqual(pose,(1.,2.,3.,30.,45.))
+    def test_initial_relative_pose(self):
+        ack,pose=teleport_ack(self.payload(flags=0x1f),INITIAL_POSE)
+        self.assertEqual(pose,(1.,2.,3.,30.,45.))
+        self.assertEqual(ack,b"\x01"+struct.pack(">3d2f",*pose))
     def test_relative_without_previous(self):
         with self.assertRaises(FixtureError): teleport_ack(self.payload(flags=1),None)
     def test_truncated_and_trailing(self):

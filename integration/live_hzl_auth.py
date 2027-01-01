@@ -23,6 +23,8 @@ from client_crypto_778 import negotiate, TESTED_CRYPTOGRAPHY_VERSION
 # Packet IDs are independent of HZL internals; derived from the pinned native
 # Spigot LoginProtocols, ConfigurationProtocols, GameProtocols registries.
 CLIENT_INFO=string("en_us")+bytes([2,0,1,0,1,0,0,0])
+# This is the fixture's own pre-teleport state, not a backend coordinate claim.
+INITIAL_POSE=(0.0,0.0,0.0,0.0,0.0)
 
 class FixtureError(RuntimeError): pass
 
@@ -34,7 +36,7 @@ class Client:
         self.pending_crypto=None; self.inbound=None; self.outbound=None
         self.play_trace=[]; self.tx_trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
-        self.chat=0; self.commands=0; self.closed=False; self.position=None
+        self.chat=0; self.commands=0; self.closed=False; self.position=INITIAL_POSE
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
         self.send(0,string(NAME)+UUID.bytes)
     def __enter__(self): return self
@@ -149,7 +151,7 @@ class Client:
                 elif pid==46: self.send(28,data)
                 elif pid==63: self.send(45,data)
                 elif pid==51:
-                    self.play_logins+=1; self.position=None
+                    self.play_logins+=1
                 elif pid==47: self.chunks+=1; self.last_chunk_cycle=self.reconfigurations
                 elif pid==12: self.send(11,struct.pack(">f",8.0))
                 elif pid==74:
