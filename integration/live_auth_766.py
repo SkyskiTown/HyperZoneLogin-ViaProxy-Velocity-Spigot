@@ -108,7 +108,7 @@ def batch_reply(data):
     return struct.pack(">f",8.0)
 
 
-def system_chat_text(data):
+def system_chat_text(data, *, evidence=None):
     """Decode bounded anonymous network NBT chat; ignore non-visible metadata.
 
     Java modified UTF-8 permits the two-byte NUL and surrogate code units.
@@ -165,6 +165,15 @@ def system_chat_text(data):
         if isinstance(value,list):
             return "".join(visible(v) for v in value)
         if isinstance(value,dict):
+            # Pinned Velocity ComponentHolder wraps heterogeneous non-compound
+            # list elements in a singleton compound whose key is the empty
+            # string. Its deserializer maps that key to the component text.
+            # Only decode exactly that container, on the visible traversal;
+            # never treat an empty key in arbitrary metadata as visible text.
+            if set(value)=={""} and isinstance(value[""],(str,list)):
+                if evidence is not None:
+                    evidence["wrapped_visible"] += 1
+                return visible(value[""])
             # No hover/click/insertion metadata may satisfy the assertion.
             return visible(value.get("text"))+visible(value.get("extra"))
         return ""

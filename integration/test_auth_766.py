@@ -186,6 +186,24 @@ class Auth766FixtureTest(unittest.TestCase):
         nested=b"\x0a\x08"+nbt_string("text")+nbt_string("Hel")+b"\x09"+nbt_string("extra")+b"\x08"+struct.pack(">i",1)+nbt_string("p:")+b"\0\0"
         self.assertTrue(system_help(nested))
 
+    def test_nbt_mixed_list_singleton_wrapper_visible_only(self):
+        # Network NBT mixed list compounds: named actual text or a singleton
+        # empty-name string, per pinned ComponentHolder serializer.
+        import collections
+        from live_auth_766 import system_chat_text
+        string=lambda name,value: b"\x08"+nbt_string(name)+nbt_string(value)
+        hzl=(b"\x0a"+string("text","")+b"\x09"+nbt_string("extra")+b"\x0a"+struct.pack(">i",2)+
+             string("","[HyperZoneLogin] ")+b"\0"+string("","Login successful!")+b"\0"+b"\0\0")
+        evidence=collections.Counter()
+        self.assertEqual(system_chat_text(hzl,evidence=evidence),"[HyperZoneLogin] Login successful!")
+        self.assertEqual(evidence["wrapped_visible"],2)
+        self.assertFalse(system_help(b"\x0a"+string("text","Not help")+b"\x0a"+nbt_string("hoverEvent")+
+                                     string("","Help:")+b"\0\0\0"))
+        ambiguous=b"\x0a"+string("","Help:")+string("text","Not help")+b"\0\0"
+        self.assertFalse(system_help(ambiguous))
+        # A valid wrapper in an overlay may never satisfy visible chat.
+        self.assertEqual(system_chat_text(hzl[:-1]+b"\1"),"")
+
     def test_nbt_bounds_trailing_and_death(self):
         for bad in (b"\x08\0\x04ab",b"\x08"+nbt_string("Help:")+b"\2",
                     b"\x08"+nbt_string("Help:")+b"\0\0",b"\x09\x08"+struct.pack(">i",65537)+b"\0"):

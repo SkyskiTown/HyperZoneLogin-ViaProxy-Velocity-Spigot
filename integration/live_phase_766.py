@@ -60,7 +60,7 @@ class EvidenceClient(Client766):
                 time.sleep(self.delay / 1000)
             self.received["reconfigure"] += 1
         elif pid == CB["chat"]:
-            text = system_chat_text(data)
+            text = system_chat_text(data, evidence=self.received)
             resumed = self.reconfigurations > 0 and self.config_completions == self.reconfigurations + 1
             kind = receipt_kind(text)
             if text.startswith("[HyperZoneLogin] "):
@@ -77,7 +77,7 @@ class EvidenceClient(Client766):
         print("PHASE_CLIENT_RECEIPT " + " ".join(
             f"{k}={self.received[k]}" for k in (
                 "reconfigure", "registration", "registration_resumed", "login", "login_resumed",
-                "hzl_visible", "registration_en_us", "registration_zh_cn", "login_en_us", "login_zh_cn")),
+                "hzl_visible", "registration_en_us", "registration_zh_cn", "login_en_us", "login_zh_cn", "wrapped_visible")),
             flush=True)
         super().__exit__(*exc)
 
