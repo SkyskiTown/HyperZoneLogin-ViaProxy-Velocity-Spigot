@@ -50,7 +50,7 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
     private boolean scope(ProxyConnection c, Channel channel) {
         int target = port;
         if (target == 0 || c == null || c.getClientVersion() == null || c.getServerVersion() == null
-            || !LegacyHello.versions(c.getClientVersion().getOriginalVersion(), c.getServerVersion().getOriginalVersion()))
+            || !LegacyHello.versions(c.getClientVersion(), c.getServerVersion()))
             return false;
         ViaProxyConfig cfg = ViaProxy.getConfig();
         return cfg != null
@@ -75,7 +75,7 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
         Channel ch = event.getChannel();
         ProxyConnection c = ProxyConnection.fromChannel(ch);
         if (c == null || c.getClientVersion() == null || c.getServerVersion() == null
-            || !LegacyHello.versions(c.getClientVersion().getOriginalVersion(), c.getServerVersion().getOriginalVersion()))
+            || !LegacyHello.versions(c.getClientVersion(), c.getServerVersion()))
             return;
         // POST initialization can occur before connect(); remoteAddress is
         // validated when the outbound packet is actually written instead.

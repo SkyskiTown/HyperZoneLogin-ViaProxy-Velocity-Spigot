@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.hzlvps.viaproxy;
 
+import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import com.viaversion.viaversion.api.protocol.version.VersionType;
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -11,10 +13,21 @@ import java.net.SocketAddress;
 final class LegacyHello {
     enum Decision { NOT_HELLO, PRESERVE, NORMALIZE, MALFORMED }
 
-    static boolean versions(int client, int server) {
-        // Extend only after verification; the early Netty and pre-Netty families
-        // are intentionally not claimed by these two validated fixtures.
-        return (client == 47 || client == 107) && server == 778;
+    private static boolean releasedNetty(ProtocolVersion version) {
+        return version != null && version.isKnown() && !version.isSnapshot()
+            && version.getVersionType() == VersionType.RELEASE;
+    }
+
+    static boolean versions(ProtocolVersion client, ProtocolVersion server) {
+        // Actual 0012-A2 wire evidence on both Velocity candidates. Distinguish
+        // release framing type before comparing the numeric ID (pre-Netty 47
+        // is Minecraft 1.4.2, not the modern VarInt-framed 1.8 family).
+        if (!releasedNetty(client) || !releasedNetty(server)
+            || server.getOriginalVersion() != 778) return false;
+        return switch (client.getOriginalVersion()) {
+            case 5, 47, 107, 340, 393, 759 -> true;
+            default -> false;
+        };
     }
 
     static boolean local(SocketAddress address, int port) {

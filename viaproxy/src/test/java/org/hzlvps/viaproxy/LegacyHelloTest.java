@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.hzlvps.viaproxy;
 
+import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import com.viaversion.viaversion.api.protocol.version.VersionType;
+import net.raphimc.vialegacy.api.LegacyProtocolVersion;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.net.InetSocketAddress;
@@ -28,10 +31,33 @@ public final class LegacyHelloTest {
         } finally { b.release(); }
     }
     public static void main(String[] args) {
-        check(LegacyHello.versions(47,778), "scope-47");
-        check(LegacyHello.versions(107,778), "scope-107");
-        check(!LegacyHello.versions(778,778) && !LegacyHello.versions(5,778)
-            && !LegacyHello.versions(47,779) && !LegacyHello.versions(340,778), "scope-other-versions-denied");
+        ProtocolVersion target = ProtocolVersion.v26_4;
+        check(LegacyHello.versions(ProtocolVersion.v1_8,target), "scope-47");
+        check(LegacyHello.versions(ProtocolVersion.v1_9,target), "scope-107");
+        check(LegacyHello.versions(ProtocolVersion.v1_7_6,target), "scope-5");
+        check(LegacyHello.versions(ProtocolVersion.v1_12_2,target), "scope-340");
+        check(LegacyHello.versions(ProtocolVersion.v1_13,target), "scope-393");
+        check(LegacyHello.versions(ProtocolVersion.v1_19,target), "scope-759");
+        check(!LegacyHello.versions(target,target)
+            && !LegacyHello.versions(ProtocolVersion.v1_20_5,target)
+            && !LegacyHello.versions(ProtocolVersion.v26_4_1,target)
+            && !LegacyHello.versions(ProtocolVersion.v1_7_2,target)
+            && !LegacyHello.versions(ProtocolVersion.v1_9_1,target)
+            && !LegacyHello.versions(ProtocolVersion.v1_19_1,target), "scope-other-versions-denied");
+        check(!LegacyHello.versions(ProtocolVersion.v1_8,ProtocolVersion.v26_4_1)
+            && !LegacyHello.versions(ProtocolVersion.v1_13,ProtocolVersion.v1_9),
+            "scope-wrong-target-version");
+        check(LegacyProtocolVersion.r1_4_2.getOriginalVersion() == 47
+            && !LegacyHello.versions(LegacyProtocolVersion.r1_4_2,target),
+            "scope-real-pre-netty-47-collision-denied");
+        check(LegacyProtocolVersion.PROTOCOLS.stream().noneMatch(v -> LegacyHello.versions(v,target)),
+            "scope-all-legacy-registered-families-denied");
+        ProtocolVersion nonModernTarget = new ProtocolVersion(VersionType.RELEASE_INITIAL,778,-1,"fixture",null);
+        check(!LegacyHello.versions(ProtocolVersion.v1_8,nonModernTarget), "scope-pre-netty-target-denied");
+        ProtocolVersion snap = new ProtocolVersion(VersionType.RELEASE,47,1,"fixture snapshot",null);
+        check(!LegacyHello.versions(snap,target), "scope-snapshot-denied");
+        check(!LegacyHello.versions(null,target) && !LegacyHello.versions(ProtocolVersion.v1_8,null)
+            && !LegacyHello.versions(ProtocolVersion.unknown,target), "scope-null-and-unknown-denied");
         check(LegacyHello.local(new InetSocketAddress("127.0.0.1", 25565),25565), "scope-exact-target");
         check(!LegacyHello.local(new InetSocketAddress("127.0.0.1", 25566),25565), "scope-wrong-port");
         check(!LegacyHello.local(new InetSocketAddress("0.0.0.0", 25565),25565)
