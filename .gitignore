@@ -1,0 +1,26 @@
+# Disposable local environments / downloaded upstream dependencies
+/work/
+/.local/
+/deps/
+/local-test/
+**/world/
+**/world_nether/
+**/world_the_end/
+**/logs/
+**/cache/
+**/.env
+**/.env.*
+**/*.secret
+**/*.pem
+**/*.key
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/*.class
+**/build/
+**/target/
+**/__pycache__/
+*.jar
+# Only reviewed, owned, reproducible artifacts may be committed here.
+!artifacts/**/*.jar
