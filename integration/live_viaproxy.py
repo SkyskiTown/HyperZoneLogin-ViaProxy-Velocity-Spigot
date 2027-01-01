@@ -20,8 +20,8 @@ from live_hzl_auth import Client, FixtureError, run_auth
 from prepare_hzl_runtime import sha256
 
 VIA_SHA="d2e5a69bea90e3b5d9e1c8be182070f9af22b008d1ba2ddae998bd3961be660c"
-STATUS_VERSIONS=(("1.7.10",5),("1.8.9",47),("1.9",107),("1.12.2",340),
-                 ("1.13",393),("1.19.0",759),("1.20.6",766),("26.4",778))
+STATUS_VERSIONS=(("1.7.2",4),("1.7.10",5),("1.8.9",47),("1.9",107),("1.12.2",340),
+                 ("1.13",393),("1.19.0",759),("1.20.6",766),("26.4",778),("26.4.1",779))
 
 def read_frame(s):
     length=read_vint(s)
@@ -65,7 +65,7 @@ class ViaFixture:
                  "cli","--bind-address",f"127.0.0.1:{self.port}",
                  "--backend-address",f"127.0.0.1:{self.stack.vp}",
                  "--backend-version","26.4","--auth-method","NONE",
-                 "--frontend-online-mode","false","--compression-threshold","-1",
+                 "--frontend-online-mode","false","--compression-threshold","256",
                  "--allow-legacy-client-passthrough","false"]
         env=os.environ.copy(); env["VP_RUN_DIR"]=str(self.root)
         with (self.root/"raw.private.log").open("wb") as log:
