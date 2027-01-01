@@ -108,11 +108,15 @@ class Stack:
     def connection_trace_source(self):
         """Diagnostic observer only; the normal stack and existing observer are unchanged."""
         return pathlib.Path(__file__).with_name("ConnectionTrace.java")
+    def own_velocity_sha(self):
+        return OWN_VELOCITY_SHA
+    def phase_opt_in(self):
+        return False
     def start(self):
         a=self.a
         if (a.connection_debug or a.backend_debug) and not a.diagnostics: raise RuntimeError("connection debugging requires diagnostics")
         for path,expected,label in [(a.spigot,SPIGOT_SHA,"original-spigot"),(a.velocity,VELOCITY_SHA[a.version],"official-velocity"),
-            (a.hzl,HZL_SHA,"official-hzl"),(a.own_velocity,OWN_VELOCITY_SHA,"own-velocity"),(a.own_spigot,OWN_SPIGOT_SHA,"own-spigot")]:
+            (a.hzl,HZL_SHA,"official-hzl"),(a.own_velocity,self.own_velocity_sha(),"own-velocity"),(a.own_spigot,OWN_SPIGOT_SHA,"own-spigot")]:
             check(sha256(path)==expected,"INPUT "+label+" SHA256="+expected)
         entries=verify_cache(a.hzl,a.cache)
         check(len(entries)==47,"INPUT locked HZL runtime dependencies")
@@ -131,6 +135,8 @@ class Stack:
               "backend=test-backend\npeer=127.0.0.1\nforwarding-key="+fwd.encode().hex()+"\nadmission-key="+adm+"\n")
         write(v/"plugins/hzlvps-admission/admission.conf",
               f"backend=test-backend\naddress=127.0.0.1\nport={self.bp}\nkey={adm}\n")
+        if self.phase_opt_in():
+            write(v/"plugins/hzlvps-admission/phase-compatibility.conf","isolated-loopback-only\n")
         write(v/"forwarding.secret",fwd)
         # Explicit user authorization applies only to this fresh fixture.
         write(b/"eula.txt","eula=true\n")

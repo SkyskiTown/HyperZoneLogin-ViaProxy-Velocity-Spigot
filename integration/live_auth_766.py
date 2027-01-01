@@ -108,7 +108,7 @@ def batch_reply(data):
     return struct.pack(">f",8.0)
 
 
-def system_help(data):
+def system_chat_text(data):
     """Decode bounded anonymous network NBT chat; ignore non-visible metadata.
 
     Java modified UTF-8 permits the two-byte NUL and surrogate code units.
@@ -168,7 +168,11 @@ def system_help(data):
             # No hover/click/insertion metadata may satisfy the assertion.
             return visible(value.get("text"))+visible(value.get("extra"))
         return ""
-    return overlay==b"\0" and "Help:" in visible(component)
+    return visible(component) if overlay==b"\0" else ""
+
+
+def system_help(data):
+    return "Help:" in system_chat_text(data)
 
 
 class Client766(Client340):
@@ -390,13 +394,13 @@ def normalization_markers(log):
     return good
 
 
-def run(stack, via):
+def run(stack, via, client_type=Client766):
     result = Cases()
     password = secrets.token_hex(16)
     wrong = ("0" if password[0]!="0" else "1")+password[1:]
     try:
         before = joins(stack)
-        with Client766(via) as c:
+        with client_type(via) as c:
             waiting = wait_play(c)
             if not result.test("C766-001 actual unregistered waiting and no backend admission", waiting and joins(stack)==before and observe(stack)[0] is None):
                 return False
@@ -420,7 +424,7 @@ def run(stack, via):
         if not result.test("C766-006 first authenticated disconnect observed by backend",left(stack,leave_before)):
             return False
         before = joins(stack)
-        with Client766(via) as c:
+        with client_type(via) as c:
             waiting = wait_play(c)
             if not result.test("C766-007 registered identity reconnects to waiting, no backend join",waiting and joins(stack)==before):
                 return False
@@ -433,7 +437,7 @@ def run(stack, via):
                 return False
         time.sleep(1)
         before = joins(stack)
-        with Client766(via) as c:
+        with client_type(via) as c:
             waiting = wait_play(c)
             if not result.test("C766-009 reconnect after incorrect password waits for authorization",waiting and joins(stack)==before):
                 return False
