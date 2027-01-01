@@ -1,0 +1,16 @@
+# 0012-C2A — actual first new family 340 authenticated evidence
+
+Immutable fixture source `d2477f932b26b763bf912898119f1c5be034cb1d`; 37 relevant Git blobs, ten input hashes, 47 HZL cache jars and exact own 0012-B JAR (read back bytes, SHA-256 `4f6802e7efffa7490c7a88497444b777565aeba7587b922a9f226cbef7ba7eaa`) reverified. Java Temurin 25.0.5.1+2 and Python 3.12.16. [72/72 actual Python regression](0012-c2a-python.md); no new own application build or upstream changes.
+
+Prior [C2 initial failure evidence](0012-c2-initial-summary.md) preserved (4.4.1 one planned assertion passed, 11 blocked; 4.4.2 eight passed, four blocked; one extra fixture error per run; both exit 1). Static signed VarInt review led to a bounded canonical signed 32-bit fix to test client only. The exact initially rejected ID was not captured; actual new runs both encountered and correctly handled one valid negative teleport ID, corroborating the fixture range diagnosis.
+
+| Velocity | Actual planned cases | Failed | Blocked | Exact 340 markers | Actual negative ID count | Exit |
+|---|---:|---:|---:|---:|---:|---:|
+| [4.4.1](0012-c2a-live-4.4.1.md) | 12/12 | 0 | 0 | 3 | 1 | 0 |
+| [4.4.2](0012-c2a-live-4.4.2.md) | 12/12 | 0 | 0 | 3 | 1 | 0 |
+
+**24/24 actual new 1.12.2 authentication/gameplay assertions; two harness exits and six individual process stops 0.** Genuine synthetic unregistered waiting/no backend admission, mismatched confirmation, persisted nonplaintext registration, original Spigot join and new world chunks, correct authenticated backend UUID from HZL profile, actual Bukkit help, authenticated disconnect, registered waiting, wrong password increments failure counter without world admission, reconnect, correct password with same account/profile and reset failures, fresh real world/chunks and help, final backend disconnect. Both candidate logs record exactly three 340 bridge normalizations, none for any other protocol; no IP cap, rate refusal, prior nil UUID exception or rejected hello markers. No raw data logs or secrets published.
+
+Together with [C1 revalidated existing regressions](0012-c1-summary.md), 80 actual passing narrow auth/gameplay assertions in successful C1/C2A (56 + 24), plus C1 ancillary 20/20 status, 6/6 wire and two cleartext refusal controls. Initial C2 failures remain distinct and not erased. Now 4 of 67 protocol families have selected synthetic authentication/gameplay evidence on exact new own artifact (47/107/340/778), 5 additional families status+pre-auth only (5/393/759/766/779), 1 status-only (4), 57 without these narrow results (including 13 pre-Netty). **Zero complete per-family C01-C10 suites accepted.**
+
+Next 0012-C3: independently review and implement protocol 393 (1.13) authenticated fixture from exact pinned enum and field codecs before any test; actual per-candidate evidence, preserve 340 and native controls. Continue then 5/759/766/779. 340 cross-version same-account and mixed-version concurrency, full graphical clients, additional game semantics, long-duration and pre-auth lifecycle, approved secure ingress and original-address proof, pre-Netty extension and full 67-family acceptance remain separate. No changes to production or formal release.

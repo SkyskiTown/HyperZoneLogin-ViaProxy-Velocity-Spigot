@@ -1,6 +1,6 @@
 # Client protocol inventory and acceptance matrix
 
-**Status: partial isolated protocol evidence (0011-B through 0012-C1); no full family acceptance.** Updated on 2027-01-01 after owner confirmed Minecraft 1.0 as the minimum full-release client. Derived from the official ViaVersion 5.13.2 registry included by ViaProxy 3.5.1, plus thirteen pre-Netty release protocol families (1.0–1.6.4) identified by ViaLegacy 3.1.0. This is 67 distinct protocol families (54 modern + 13 legacy), not 67 verified clients. A numeric ID can occur in different protocol families (e.g., legacy 1.4.2 and modern 1.8.x both use 47); distinguish framing and version type. All ten previous mandatory concrete installations remain mandatory, plus 1.0. Where a range covers multiple releases, initially run the specified mandatory version or a representative released client, then record actual patch verification separately, especially if packet behavior differs. No snapshots, Bedrock, April Fools or pre-1.0 versions are implied.
+**Status: partial isolated protocol evidence (0011-B through 0012-C2A); no full family acceptance.** Updated on 2027-01-01 after owner confirmed Minecraft 1.0 as the minimum full-release client. Derived from the official ViaVersion 5.13.2 registry included by ViaProxy 3.5.1, plus thirteen pre-Netty release protocol families (1.0–1.6.4) identified by ViaLegacy 3.1.0. This is 67 distinct protocol families (54 modern + 13 legacy), not 67 verified clients. A numeric ID can occur in different protocol families (e.g., legacy 1.4.2 and modern 1.8.x both use 47); distinguish framing and version type. All ten previous mandatory concrete installations remain mandatory, plus 1.0. Where a range covers multiple releases, initially run the specified mandatory version or a representative released client, then record actual patch verification separately, especially if packet behavior differs. No snapshots, Bedrock, April Fools or pre-1.0 versions are implied.
 
 Sources:
 - [ViaProxy 3.5.1 build manifest](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/build.gradle), blob d7e812747d5664e7fcf073a4c69b16638cf8cda1.
@@ -35,7 +35,7 @@ Sources:
 | 1.11.1-1.11.2 | 316 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12 | 335 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12.1 | 338 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.12.2 status/pong + real synthetic pre-auth wire (nil/online before, canonical/offline after 0012-B); auth/gameplay NOT RUN |
+| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.12.2 real synthetic auth/gameplay 12/12 per candidate (0012-C2A), registration/bad+good password, matching UUID, world/chunks/help and disconnect; mixed/cross-version and full suite open |
 | 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.13 status/pong + real synthetic pre-auth wire (nil/online before, canonical/offline after 0012-B); auth/gameplay NOT RUN |
 | 1.13.1 | 401 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.13.2 | 404 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -103,3 +103,8 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 ## 0012-C1 authenticated regression (both candidates)
 
 [Actual consolidated C1 evidence](results/0012-c1-summary.md). The previously narrow authenticated 47/107 and 778 evidence was repeated using exact 0012-B own artifact with 56/56 actual authentication/gameplay assertions, 20 status and 6 wire prerequisites, four exit 0. No additional family obtained authentication evidence; categories unchanged. No full family suite passed. 340 next.
+
+
+## 0012-C2A 1.12.2 actual authenticated results
+
+[Consolidated evidence](results/0012-c2a-summary.md), 12/12 actual selected authentication/gameplay cases on each Velocity candidate using same 0012-B own artifact, both exit 0. Initial C2 errors on restricted signed teleport ID range archived; correct full signed VarInt fixture accepted actual negative IDs in both new runs. Current evidence categories: four narrow auth/gameplay (47,107,340,778), five other modern pre-auth+status (5,393,759,766,779), one status-only (4), 57 other uncovered/blocked families. No complete C01-C10 suite accepted. 340 mixed cross-version continuity and concurrency, graphical client/complete semantics, original address, secure ingress and lifecycle remain open. Next family 393.
