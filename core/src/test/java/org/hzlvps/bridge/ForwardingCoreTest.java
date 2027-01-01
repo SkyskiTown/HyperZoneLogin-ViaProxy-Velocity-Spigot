@@ -27,7 +27,7 @@ public final class ForwardingCoreTest {
     private static final UUID ID = UUID.fromString("11223344-5566-4788-99aa-bbccddeeff00");
     private static final String PLAYER = "FixtureUser";
     private static final int TX = 9001;
-    private static final Duration TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REPLY_TIMEOUT = Duration.ofSeconds(3);
     private static int passed;
     private static int failed;
     @FunctionalInterface interface Case { void execute() throws Exception; }
@@ -139,16 +139,16 @@ public final class ForwardingCoreTest {
         test("CORE-022 property value character limit", () -> rejects(INVALID_FORMAT, () ->
             verify(sign(body(1,"198.51.100.7",ID,PLAYER,List.of(new VerifiedForwarding.Property("x","x".repeat(32768),null)))))));
         test("CORE-023 unknown private peer rejected before query", () -> rejects(UNTRUSTED_PEER, () ->
-            ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.2"),List.of("127.0.0.1"),TX,PLAYER,ID,KEY,TIMEOUT,()->0L)));
+            ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.2"),List.of("127.0.0.1"),TX,PLAYER,ID,KEY,REPLY_TIMEOUT,()->0L)));
         test("CORE-024 explicit IPv6 physical peer", () -> {
             try (ForwardingAttempt a = ForwardingAttempt.begin(InetAddress.ofLiteral("::1"),List.of("::1"),TX,
-                    PLAYER,ID,KEY,TIMEOUT,()->0L)) {
+                    PLAYER,ID,KEY,REPLY_TIMEOUT,()->0L)) {
                 check(a.response(TX,true,valid()).uuid().equals(ID));
             }
         });
         test("CORE-025 unsafe allowlist configuration fails closed", () -> {
             for (List<String> list : List.of(List.<String>of(),List.of("0.0.0.0"),List.of("localhost"),List.of("127.0.0.0/8"))) {
-                rejects(INVALID_CONFIG, () -> ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),list,TX,PLAYER,ID,KEY,TIMEOUT,()->0L));
+                rejects(INVALID_CONFIG, () -> ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),list,TX,PLAYER,ID,KEY,REPLY_TIMEOUT,()->0L));
             }
         });
         test("CORE-026 transaction mismatch consumes session", () -> {
@@ -167,8 +167,8 @@ public final class ForwardingCoreTest {
         test("CORE-028 deadline boundary and duplicate", () -> {
             AtomicLong clock=new AtomicLong(80);
             try (ForwardingAttempt a=attempt(clock)) {
-                clock.addAndGet(TIMEOUT.toNanos());
-                rejects(TIMEOUT, () -> a.response(TX,true,valid()));
+                clock.addAndGet(REPLY_TIMEOUT.toNanos());
+                rejects(ForwardingFailure.Reason.TIMEOUT, () -> a.response(TX,true,valid()));
                 check(a.state()==ForwardingAttempt.State.REJECTED);
                 rejects(INVALID_STATE, () -> a.response(TX,true,valid()));
             }
@@ -176,15 +176,15 @@ public final class ForwardingCoreTest {
         test("CORE-029 scheduled expiry without reply", () -> {
             AtomicLong clock=new AtomicLong();
             try (ForwardingAttempt a=attempt(clock)) {
-                clock.set(TIMEOUT.toNanos()+1);
-                rejects(TIMEOUT,a::checkDeadline);
+                clock.set(REPLY_TIMEOUT.toNanos()+1);
+                rejects(ForwardingFailure.Reason.TIMEOUT,a::checkDeadline);
                 check(a.state()==ForwardingAttempt.State.REJECTED);
             }
         });
         test("CORE-030 valid before deadline; duplicate invalidates metadata state", () -> {
             AtomicLong clock=new AtomicLong();
             try (ForwardingAttempt a=attempt(clock)) {
-                clock.set(TIMEOUT.toNanos()-1); a.checkDeadline();
+                clock.set(REPLY_TIMEOUT.toNanos()-1); a.checkDeadline();
                 check(a.response(TX,true,valid()).uuid().equals(ID));
                 check(a.state()==ForwardingAttempt.State.METADATA_VERIFIED_ONLY);
                 rejects(INVALID_STATE, () -> a.response(TX,true,valid()));
@@ -200,7 +200,7 @@ public final class ForwardingCoreTest {
         test("CORE-032 defensive key copy across query", () -> {
             byte[] secret=KEY.clone();
             try (ForwardingAttempt a=ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),
-                    List.of("127.0.0.1"),TX,PLAYER,ID,secret,TIMEOUT,()->0L)) {
+                    List.of("127.0.0.1"),TX,PLAYER,ID,secret,REPLY_TIMEOUT,()->0L)) {
                 Arrays.fill(secret,(byte)0);
                 check(a.response(TX,true,valid()).uuid().equals(ID));
             }
@@ -231,7 +231,7 @@ public final class ForwardingCoreTest {
         test("CORE-035 distinct simultaneous attempts keep identity isolated", () -> {
             try (ForwardingAttempt a=attempt(new AtomicLong());
                  ForwardingAttempt other=ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),List.of("127.0.0.1"),
-                    TX+1,"OtherUser",new UUID(1,4),KEY,TIMEOUT,()->0L)) {
+                    TX+1,"OtherUser",new UUID(1,4),KEY,REPLY_TIMEOUT,()->0L)) {
                 check(a.response(TX,true,valid()).uuid().equals(ID));
                 byte[] correct=sign(body(1,"203.0.113.8",new UUID(1,4),"OtherUser",List.of()));
                 check(other.response(TX+1,true,correct).uuid().equals(new UUID(1,4)));
@@ -250,7 +250,7 @@ public final class ForwardingCoreTest {
             check(v.uuid().equals(ID));
             // The parser may recover the signed UUID, but exposes only metadata.
             try (ForwardingAttempt a=ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),
-                    List.of("127.0.0.1"),TX,PLAYER,null,KEY,TIMEOUT,()->0L)) {
+                    List.of("127.0.0.1"),TX,PLAYER,null,KEY,REPLY_TIMEOUT,()->0L)) {
                 a.response(TX,true,valid());
                 check(a.state()==ForwardingAttempt.State.METADATA_VERIFIED_ONLY);
             }
@@ -261,7 +261,7 @@ public final class ForwardingCoreTest {
             byte[] recorded=valid();
             try(ForwardingAttempt a=attempt(new AtomicLong());
                 ForwardingAttempt b=ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),
-                    List.of("127.0.0.1"),TX+1,PLAYER,ID,KEY,TIMEOUT,()->0L)) {
+                    List.of("127.0.0.1"),TX+1,PLAYER,ID,KEY,REPLY_TIMEOUT,()->0L)) {
                 a.response(TX,true,recorded);
                 b.response(TX+1,true,recorded);
                 check(a.state()==ForwardingAttempt.State.METADATA_VERIFIED_ONLY);
@@ -274,7 +274,7 @@ public final class ForwardingCoreTest {
 
     private static ForwardingAttempt attempt(AtomicLong clock) throws Exception {
         return ForwardingAttempt.begin(InetAddress.ofLiteral("127.0.0.1"),List.of("127.0.0.1"),
-            TX,PLAYER,ID,KEY,TIMEOUT,clock::get);
+            TX,PLAYER,ID,KEY,REPLY_TIMEOUT,clock::get);
     }
     private static VerifiedForwarding verify(byte[] payload) throws Exception {
         return ModernForwarding.verify(payload,KEY,PLAYER,ID);

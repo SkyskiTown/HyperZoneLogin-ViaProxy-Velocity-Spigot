@@ -1,0 +1,3 @@
+# Checkpoint 0002 — test compile correction
+
+**Pre-test checkpoint.** The first run's exact source and failed compilation are preserved in [run A](results/0001-run-a.md). The failure was restricted to two test source references because a Duration named TIMEOUT shadowed the reason enum. Rename it to REPLY_TIMEOUT and explicitly qualify the TIMEOUT reason, preserving all 38 test cases and all production library bytes. No test has yet run on this corrected revision. Java 25 and source persistence requirements unchanged. Repeat complete build and suite; do not treat previous main-source compilation as passed tests. Test code, fixture definition, all dependencies and license/build files remain in the Git tree at this revision.
