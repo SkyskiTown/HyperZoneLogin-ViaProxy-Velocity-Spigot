@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: independent proof core and experimental Velocity/Spigot companions (checkpoint 0007; real isolated server startup verified on both stable Velocity candidates, actual HZL authentication and legacy integration still pending). Not a complete or deployable bridge. Real synthetic-proxy Spigot login wire and public core/API CI passed; complete HZL/ViaProxy gameplay integration and production release are not claimed.**
+**Status: independent proof core and experimental Velocity/Spigot companions (checkpoint 0007; real isolated server startup verified on both stable Velocity candidates, real encrypted HZL registration and password rejection passed on both stable Velocity candidates; immediate backend disconnect blocks complete world entry; ViaProxy and legacy integration pending). Not a complete or deployable bridge. Real synthetic-proxy Spigot login wire and public core/API CI passed; complete HZL/ViaProxy gameplay integration and production release are not claimed.**
 
 ## Requirements baseline
 
@@ -81,3 +81,5 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - [0006 — authorize only the fictional isolated fixture in native whitelist](docs/CHECKPOINT-0006.md); [0005 real wire results](docs/results/0005-spigot-wire-run-a.md), [0005 first real socket run — native whitelist refusal](docs/results/0005-spigot-live-run-b.md).
 
 - [0007 — public CI and real stack plan](docs/0007-live-stack-plan.md); [CI 103/103, all 47 runtime dependencies verified](docs/results/0007-a-ci-dependencies.md); [permanent CI archive](artifacts/ci/0007/public-regression-0007.zip); [first launch failure](docs/results/0007-b-failed-start.md); [real startup / status failure](docs/results/0007-c-startup-status.md); [4.4.1 native attempt](docs/results/0007-d-auth-4.4.1.md), [4.4.2 native attempt](docs/results/0007-e-auth-4.4.2.md), [26.4 encryption request diagnosis](docs/results/0007-f-encryption-probe.md). Not ready for deployment.
+
+  - Actual encrypted client results: [4.4.1: 7/9](docs/results/0007-g-encrypted-auth-4.4.1.md) and [4.4.2: 7/9](docs/results/0007-h-encrypted-auth-4.4.2.md). Both cases of sustained world entry failed even though native login/join occurred; do not treat backend admission as complete world/game compatibility.

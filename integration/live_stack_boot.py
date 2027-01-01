@@ -86,6 +86,7 @@ def path_args(p):
     for name in ("spigot","velocity","hzl","own_velocity","own_spigot","cache","java_home","scratch"):
         p.add_argument("--"+name.replace("_","-"),type=pathlib.Path,required=True)
     p.add_argument("--version",choices=VELOCITY_SHA,required=True)
+    p.add_argument("--diagnostics",action="store_true",help="private native DEBUG logging for isolated network diagnosis")
 
 class Stack:
     def __init__(self,a):
@@ -189,10 +190,35 @@ v-server {{
             write(directory/"plugins/bStats/config.txt",
                   f"enabled=false\nserverUuid={uuid.uuid4()}\nlogFailedRequests=false\nlogSentData=false\nlogResponseStatusText=false\n")
         java=str(a.java_home/"bin/java")
+        jvm_options=[]
+        if a.diagnostics:
+            # Only this new private test tree receives the native logging file.
+            # Production logging and binary artifacts remain untouched.
+            logconfig=self.root/"network-diagnostic-log4j.xml"
+            write(logconfig, """<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="[%d{HH:mm:ss} %level] [%logger]: %msg%n%throwable"/>
+    </Console>
+  </Appenders>
+  <Loggers>
+    <Logger name="net.minecraft.network.Connection" level="debug"/>
+    <Logger name="net.minecraft.network.PacketDecoder" level="debug"/>
+    <Logger name="net.minecraft.network.PacketEncoder" level="debug"/>
+    <Logger name="net.minecraft.server.network.ServerGamePacketListenerImpl" level="debug"/>
+    <Logger name="com.velocitypowered.proxy.connection.MinecraftConnection" level="debug"/>
+    <Logger name="com.velocitypowered.proxy.connection.backend" level="debug"/>
+    <Root level="info"><AppenderRef ref="Console"/></Root>
+  </Loggers>
+</Configuration>
+""")
+            jvm_options=["-Dlog4j2.configurationFile="+str(logconfig)]
+            print("DIAGNOSTIC native network DEBUG enabled in private fixture only",flush=True)
         for directory,jar,mem,extra,stop in [(b,a.spigot,"1536M",["nogui"],b"stop\n"),
                                               (v,a.velocity,"768M",[],b"end\n")]:
             with (directory/"server.raw.log").open("wb") as log:
-                process=subprocess.Popen([java,"-Xms256M","-Xmx"+mem,"-jar",str(jar),*extra],
+                process=subprocess.Popen([java,"-Xms256M","-Xmx"+mem,*jvm_options,"-jar",str(jar),*extra],
                   cwd=directory,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT)
             self.processes.append((process,stop))
         deadline=time.monotonic()+160

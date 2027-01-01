@@ -13,6 +13,7 @@ import socket
 import sqlite3
 import struct
 import time
+import uuid
 import zlib
 
 from live_stack_boot import Stack, NAME, UUID, PROTOCOL, vint, string, exact, read_vint, path_args
@@ -30,6 +31,7 @@ class Client:
         self.s.settimeout(5)
         self.state="login"; self.compression=None; self.pending_compression=None; self.trace=[]
         self.pending_crypto=None; self.inbound=None; self.outbound=None
+        self.play_trace=[]; self.tx_trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
         self.chat=0; self.commands=0; self.closed=False
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
@@ -37,8 +39,14 @@ class Client:
     def __enter__(self): return self
     def __exit__(self,*_):
         print("CLIENT_WIRE_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.trace),flush=True)
+        print("CLIENT_PLAY_TRACE "+",".join(f"{cycle}:{pid}:{size}" for cycle,pid,size in self.play_trace),flush=True)
+        print("CLIENT_TX_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.tx_trace),flush=True)
+        print(f"CLIENT_END closed={self.closed} state={self.state} config_cycles={self.reconfigurations} chunks={self.chunks} logins={self.play_logins}",flush=True)
         self.s.close()
     def send(self,pid,data=b""):
+        # Never record credential command packet length or body.
+        if not (self.state=="play" and pid==7) and len(self.tx_trace)<100:
+            self.tx_trace.append((self.state,pid,len(data)))
         body=vint(pid)+data
         if self.compression is not None:
             body=vint(len(body))+zlib.compress(body) if len(body)>=self.compression else b"\0"+body
@@ -133,6 +141,8 @@ class Client:
                 elif pid==15: self.send(7,b"\0") # no locally cached registry packs
                 elif pid==20: raise FixtureError("unexpected config code of conduct")
             else:
+                if len(self.play_trace)<150:
+                    self.play_trace.append((self.reconfigurations,pid,len(data)))
                 if pid==33: self.closed=True; break
                 elif pid==22: self.send(21,string(read_string(io.BytesIO(data)))+b"\0")
                 elif pid==46: self.send(28,data)
@@ -202,6 +212,13 @@ def wait_play(c,seconds=20):
         c.pump(.4)
     return not c.closed and c.state=="play" and c.play_logins>0
 
+def backend_profile_matches(stack):
+    _,profiles=observe(stack)
+    if len(profiles)!=1 or not isinstance(profiles[0][0],bytes) or len(profiles[0][0])!=16: return False
+    expected=str(uuid.UUID(bytes=profiles[0][0]))
+    b,_=stack.logs()
+    return ("UUID of player "+NAME+" is "+expected) in b
+
 def wait_game(c,stack,before,seconds=20):
     # Evidence must include actual original backend join, a new configuration
     # cycle and chunk transmission, not just the Limbo's initial login packet.
@@ -228,6 +245,8 @@ def run_auth(stack):
                 results.test("AUTH-003 mismatched confirmation creates no account or backend join",not c.closed and auth is None and joins(stack)==0)
                 c.command("register "+password+" "+password)
                 world=wait_game(c,stack,0)
+                results.test("AUTH-010 backend native login matches active HZL identity after registration",
+                             joins(stack)>0 and backend_profile_matches(stack))
                 auth,profiles=observe(stack)
                 registered=bool(auth and auth[0] and auth[0]!=password and auth[2] and profiles)
                 results.test("AUTH-004 real registration persisted nonplaintext credential and bound active profile",registered)
@@ -260,9 +279,16 @@ def run_auth(stack):
             with Client(stack.vp) as c:
                 if results.test("AUTH-008 fresh reconnect requires login",wait_play(c) and joins(stack)==before):
                     c.command("login "+password)
-                    results.test("AUTH-009 correct password reaches original Spigot world",wait_game(c,stack,before))
+                    world=wait_game(c,stack,before)
+                    results.test("AUTH-009 correct password reaches original Spigot world",world)
+                    auth,_=observe(stack)
+                    results.test("AUTH-011 correct password resets fail counter and reaches native backend as bound identity",
+                                 bool(auth and auth[3]==0 and joins(stack)>before and backend_profile_matches(stack)))
                 else: results.block("AUTH-009 waiting play prerequisite")
         except Exception as e: results.error("AUTH correct password flow",e)
+    for i in (10,11):
+        if "AUTH-"+str(i).zfill(3) not in results.done:
+            results.block("AUTH-"+str(i).zfill(3)+" prerequisite not reached")
     print(f"AUTH_RESULT passed={results.passed} failed={results.failed} blocked={results.blocked}",flush=True)
     return results.failed==0 and results.blocked==0
 
