@@ -19,7 +19,7 @@ Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity 
 | F-04 | Same account across client versions retains identity and data; incorrect passwords still fail across versions. |
 | F-05 | Preserve ordinary Spigot gameplay and command interaction (including actual /help), reconnect, transfer, disconnect and cleanup. |
 | F-06 | Simultaneous mixed-version logins without session or identity leakage; validate concurrency and lifecycle. |
-| F-07 | Minimum concrete regression set: 1.7.10, 1.8.9, 1.9, 1.12.2, 1.13, 1.19.0, 1.20.6, 26.4, 26.4.1. Other claimed versions require evidence. |
+| F-07 | Minimum supported client target: Minecraft Java Edition 1.6.4, extending through the selected 26.4/26.4.1 targets. Retain all earlier required fixtures and add 1.6.4: 1.6.4, 1.7.10, 1.8.9, 1.9, 1.12.2, 1.13, 1.19.0, 1.20.6, 26.4, 26.4.1. Inventory intermediate released client protocol versions and test each distinct protocol path; document patch aliases and any unverified versions. No claim of complete range compatibility based only on ten fixtures. 1.6.4 is a mandatory target, not an optional fallback. |
 | S-01 | Reject direct untrusted backend connections, forged forwarding metadata, invalid signatures, replay and malformed traffic; never expose trusted forwarding listeners publicly. |
 | S-02 | Fail closed on unsafe configuration, unsupported protocol, failed handshake, invalid keys, premature ACK and failed authentication. |
 | S-03 | No silent plaintext downgrade or trust in anonymous encryption as server authentication. Investigate secure transport constraints for legacy clients; obtain a decision on a supported security model rather than weaken standards to pass tests. |
@@ -30,7 +30,7 @@ Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity 
 | DEP-03 | Official HZL weekly/RC only in authorized isolated tests if no formal release supports 26.4; never silently deploy prerelease. |
 | DEV-01 | Original repositories and artifacts remain unchanged. Historical requirements and tests are reference evidence, not proof of the new build. No claim that missing original bytes were recovered. |
 | DEV-02 | Only main branch. No new development branches, Actions workflows, paid builds, production changes or formal release without explicit approval. |
-| DEV-03 | Every implementation stage: persist reviewed source, dependency pins, build scripts, own tested JAR, SHA-256 and sanitized test results in GitHub. Verify remote commit and bytes; do not rely solely on temporary storage. |
+| DEV-03 | Every test-code submission and implementation checkpoint: commit complete reviewed own source, actual test source/fixtures, build scripts, dependency pins, safe configuration templates and a checkpoint identifier to GitHub before starting the corresponding test. After testing, persist the exact reviewed own JAR (if produced), SHA-256, commands, environment, sanitized actual results including failures, and link to the tested source commit. Verify the remote commit and bytes at both stages; do not rely solely on temporary storage or overwrite earlier checkpoints. |
 | DEV-04 | Clean-checkout reproducible build; requirements-to-design/code/test traceability; correct root design/implementation/management defects, not merely add acceptance tests. |
 | DEV-05 | Confirm compatible per-component licenses before publishing new code; prior approval for a separate component does not automatically apply to all new modules. |
 
@@ -45,7 +45,7 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 | G2 | Complete reviewed code, dependency integrity, clean checkout build and exact artifact hashes | OPEN |
 | G3 | Unit tests, negative tests and abnormal inputs | OPEN |
 | G4 | Real isolated Java 25 Spigot + Velocity + HZL + ViaProxy authentication/world admission and game interaction | OPEN |
-| G5 | All nine concrete client versions, same-account cross-version and mixed-version parallel regression, all historical applicable behaviors | OPEN |
+| G5 | 1.6.4 minimum; all ten mandatory concrete client versions, intermediate protocol coverage inventory and distinct protocol-path tests, same-account cross-version and mixed-version parallel regression, all historical applicable behaviors | OPEN |
 | G6 | Invalid keys, replay, forged address/identity/metadata, bypass, unsafe startup, downgrade, credential exposure and authenticated secure transport | OPEN |
 | G7 | Reconnect, disconnect, cleanup, stable long-running and concurrent operation; real client and authorized account checks suited to claims | OPEN |
 | G8 | Verified remote source/build artifact/test evidence and reproducible build, with all failures and limits reported | OPEN |
@@ -62,7 +62,7 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 ## Persistence and development rules
 
 1. Requirements and architecture first; do not write code against an unverified/incomplete requirement list.
-2. Preserve reviewed checkpoint source, build recipe, exact own build and test evidence in this repository. Verify the remote content after each commit. Existing historical artifacts must not be overwritten or deleted.
+2. **Mandatory per-test checkpoint:** before running a new or revised test, commit all corresponding reviewed source, test code, safe fixtures/configuration, dependency lock and build/run definitions to this repository on `main`, using `[skip ci]` and no CI workflow. Confirm the remote commit and read back the committed files. Test against that exact revision; never silently edit the tested source. For every test run, preserve a unique run record with the tested commit SHA, exact commands/environment, case-level actual results (PASS, FAIL, BLOCKED, NOT RUN), reviewed own JAR if built and SHA-256, or explicit reason for absent build. Commit/read back results and artifacts promptly, before proceeding to another revision. A later bug fix creates a new checkpoint; keep failed tests and historical versions traceable. Never commit secrets, raw logs, personal data or third-party binaries. If safe publication is blocked by license, credentials or access, stop and resolve the blocker instead of testing an unpersisted revision or publishing restricted content. Existing historical artifacts must not be overwritten or deleted.
 3. Local Java 25 disposable tests only, subject to the owner's isolated EULA approval. Never use production secrets or data; exclude dependencies, raw logs, worlds and databases.
 4. Record actual results, failures, exact inputs, reproducible commands and untested scope. A test count is not complete project acceptance.
 5. No CI workflow, paid action, extra branch, formal release or production change without explicit approval. Stop if safe persistence or essential requirements cannot be verified.
