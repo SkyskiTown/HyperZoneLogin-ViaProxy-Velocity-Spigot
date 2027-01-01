@@ -5,12 +5,12 @@
 ## A. Proposed topology
 
 ```text
-Minecraft client (1.6.4–26.4.1)
+Minecraft client (1.0–26.4.1)
     |
     | approved authenticated secure transport for password-based use
     v
 ViaProxy (official) + our ViaProxy compatibility plugin
-    | 1.6.4: translate existing game protocol -> 1.7.10-class protocol
+    | 1.0–1.6.4: translate pre-Netty game protocols -> 1.7.10-class protocol
     | other supported versions: use existing ViaProxy translators
     | normalize to selected Velocity native protocol (candidate 26.4)
     | trusted private connection; original address verified at ingress
@@ -24,14 +24,16 @@ Original Spigot 26.4 + our single backend bridge plugin
     | actual world; vanilla-derived mechanics remain on Spigot
 ```
 
-The logical pipeline is a proposal, not proof the 1.6.4 route, encrypted ingress or cross-hop identity works. ViaProxy is the sole translation platform; a 1.6.4 translator would be an extension inside that process, not standalone Via plugins on Velocity/Spigot, a second game server, a fabricated authentication success, or a replacement server core. Backend connectivity is restricted to legitimate Velocity peers at OS/network level, with forwarding and admission validation on top. No authenticated client can select arbitrary target servers or inject forwarding metadata. Native 26.4 behavior should be tested against original standalone Spigot, and old clients cannot be expected to represent every feature/item/block of a newer client.
+The logical pipeline is a proposal, not proof the 1.0–1.6.4 route, encrypted ingress or cross-hop identity works. ViaProxy is the sole translation platform; a 1.0–1.6.4 translator would be an extension inside that process, not standalone Via plugins on Velocity/Spigot, a second game server, a fabricated authentication success, or a replacement server core. Backend connectivity is restricted to legitimate Velocity peers at OS/network level, with forwarding and admission validation on top. No authenticated client can select arbitrary target servers or inject forwarding metadata. Native 26.4 behavior should be tested against original standalone Spigot, and old clients cannot be expected to represent every feature/item/block of a newer client.
 
-## B. 1.6.4 feasibility and implementation boundaries (F-07, ARCH-03)
+## B. 1.0–1.6.4 feasibility and implementation boundaries (F-07, ARCH-03)
 
-- [ViaProxy 3.5.1 README](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/README.md) differentiates normal client translation (1.7.2 onward) from pass-through for earlier clients. [ViaLegacy](https://github.com/ViaVersion/ViaLegacy) describes the direction as newer clients joining older servers. Supporting a 1.6.4 server is not supporting a 1.6.4 client on a 26.4 server. The requirement remains mandatory.
+- [ViaProxy 3.5.1 README](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/README.md) differentiates normal client translation (1.7.2 onward) from pass-through for earlier clients. [ViaLegacy](https://github.com/ViaVersion/ViaLegacy) describes the direction as newer clients joining older servers. Supporting an old server is not supporting an old client on a 26.4 server. Owner confirmed 1.0 as the minimum; 1.6.4 and all thirteen pre-Netty families remain mandatory.
 - [Tagged Client2ProxyChannelInitializer](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/src/main/java/net/raphimc/viaproxy/proxy/client2proxy/Client2ProxyChannelInitializer.java) provides cancellable channel-initialization hooks. The [legacy pass-through handler](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/src/main/java/net/raphimc/viaproxy/proxy/client2proxy/passthrough/LegacyPassthroughInitialHandler.java) routes old sessions through a separate pipeline rather than translating. The official plugin list links a [beta-client extension](https://github.com/ViaVersionAddons/ViaProxyBeta2Release) as architectural precedent, NOT an implementation of 1.6.4. Do not install it or other unverified extensions.
-- Candidate: controlled plugin frontend hook, robust protocol classifier, bounded pre-Netty framing/state machine, 1.6.4 <-> modern-framed 1.7.10 protocol adapter using original implementation, then existing ViaProxy graph. Confirm hook lifecycle, handler ordering, encryption, fragmentation and flow control in isolation before committing to the path. No silent passthrough; no dual stack accepting unauthenticated connections. If the public plugin API cannot safely support this, document blocker and seek explicit design approval, not a secret upstream modification.
-- Translation is bidirectional across login and gameplay, not merely a version-number rewrite. Required: status, connection/handshake, login and packet sequencing, chat and commands, entity IDs/state, chunks/blocks and items, inventory, movement, dimensions, respawn, disconnect, malformed/truncated packets. Need explicit mapping downgrade policy for features not representable on 1.6.4. Verify actual graphical 1.6.4 client if available, not just synthetic protocol packets. Other unsupported older clients are rejected; no accidental interpretation of classic or legacy ping bytes as modern traffic.
+- Candidate: controlled plugin frontend hook, robust protocol classifier, bounded pre-Netty framing/state machine, staged 1.0–1.6.4 <-> modern-framed 1.7.10 protocol adapter using original implementation, then existing ViaProxy graph. Confirm hook lifecycle, handler ordering, encryption, fragmentation and flow control in isolation before committing to the path. No silent passthrough; no dual stack accepting unauthenticated connections. If the public plugin API cannot safely support this, document blocker and seek explicit design approval, not a secret upstream modification.
+- Translation is bidirectional across login and gameplay, not merely a version-number rewrite. Required: status, connection/handshake, login and packet sequencing, chat and commands, entity IDs/state, chunks/blocks and items, inventory, movement, dimensions, respawn, disconnect, malformed/truncated packets. Need explicit mapping downgrade policy for features not representable on each old client. Verify actual graphical 1.0 and 1.6.4 clients and the intermediate families; synthetic protocol packets alone do not prove graphical-client behavior. Versions below 1.0 and unimplemented protocol families are rejected; no accidental interpretation of classic or legacy ping bytes as modern traffic.
+
+- Version identity must include protocol family and wire format, not a bare integer: legacy 1.4.2 uses wire ID 47, also used by modern-framed 1.8.x. Never resolve this by numeric ID alone. The thirteen legacy families have distinct packet/framing and gameplay semantics; recheck old authentication and encryption constraints (including releases predating in-protocol encryption) and status formats. No unprotected external login even when the client has no native encryption. The proposed protected transport remains necessary, with its exact user-facing choice pending.
 
 ## C. Authentication and identity (ARCH-02, F-01–06, S-01–03)
 
@@ -65,13 +67,13 @@ Recommended option for password-compatible full range: stock clients connect via
 
 1. Resolve secure transport and licensing choices, confirm official source/download inputs and Java 25. Save approved ADR and dependency lock before code.
 2. From scratch implement narrow bridge core, strict parser/state and auth grant verification with unit tests; backend platform integration next. Use fresh test fixture keys/data. Test login gate denial under startup/disable/invalid settings and malformed traffic before enabling real isolated backend login.
-3. Build exact reviewed ViaProxy/HZL integration, only necessary components. Verify native 26.4 then representative modern/legacy client paths, compare two Velocity stable candidates against current architecture (not two own bridge variants). Then full distinct protocol matrix; test each required actual client/version, ordinary and approved secure mode, historical cases R-001–R-018. 1.6.4 adapter requires standalone unit and end-to-end proof before proclaiming support.
+3. Build exact reviewed ViaProxy/HZL integration, only necessary components. Verify native 26.4 then representative modern/legacy client paths, compare two Velocity stable candidates against current architecture (not two own bridge variants). Then full distinct protocol matrix; test each required actual client/version, ordinary and approved secure mode, historical cases R-001–R-018. First validate the 1.6.4 translation boundary, progressively extend within the same ViaProxy plugin through 1.5.x, 1.4.x, 1.3.x, 1.2.x, 1.1 and 1.0. Each of the thirteen pre-Netty protocol families requires its own unit, integration and end-to-end evidence; all earlier tests remain mandatory.
 4. Real game and security tests, paired clean-Spigot native baseline, same-account continuity, mixed-concurrency isolation, reconnect/reset/logout, plugin disable, malformed/replayed/forged data, certificate/key and startup misconfiguration, legacy downgrade. Define load/long-running and real graphical-client acceptance thresholds with owner before performance claims. Check HZL optional modules (external providers, TOTP, recovery, skin, Floodgate etc.) separately only if in agreed scope; no invented claims.
 5. Each test revision and fixtures published to main and byte-verified before testing; result/own binary checkpoint linked to exact source commit after test; keep failed and blocked revisions and results. No new branches, workflows, paid builds, production deploy, third-party binaries, raw logs/world files or credentials. No new implementation or tests have passed at this design checkpoint.
 
 ## Pending decisions
 
 - Owner approval of license plan and secure password-compatible ingress (and whether a client-side helper is permitted).
-- Validate feasibility of 1.6.4 extension within official ViaProxy plugin hooks; no claim of working adapter now.
+- Validate feasibility of 1.0–1.6.4 extension within official ViaProxy plugin hooks; no claim of working adapter now.
 - Determine exact current HZL auth state, logout semantics, target profile and forwarding protocol; validate connection-bound proof; upstream password-storage protections under actual configuration.
 - Java 25 and exact artifacts unavailable/unverified in this workspace. No performance claim and no selected production core. G0/G1 cannot close until unresolved constraints are resolved.
