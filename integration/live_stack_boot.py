@@ -105,6 +105,9 @@ class Stack:
         self.backend=self.root/"backend"; self.proxy=self.root/"proxy"
         self.processes=[]
         self.observer=None
+    def connection_trace_source(self):
+        """Diagnostic observer only; the normal stack and existing observer are unchanged."""
+        return pathlib.Path(__file__).with_name("ConnectionTrace.java")
     def start(self):
         a=self.a
         if (a.connection_debug or a.backend_debug) and not a.diagnostics: raise RuntimeError("connection debugging requires diagnostics")
@@ -263,7 +266,7 @@ v-server {{
             if not port: raise RuntimeError("private debugger failed to listen")
             with (debug_dir/"connection-trace.private.txt").open("wb") as log:
                 self.observer=subprocess.Popen([java,"--add-modules","jdk.jdi",
-                    str(pathlib.Path(__file__).with_name("ConnectionTrace.java")),port],
+                    str(self.connection_trace_source()),port],
                     cwd=debug_dir,stdout=log,stderr=subprocess.STDOUT)
             print("DIAGNOSTIC private JDI observer started",flush=True)
         deadline=time.monotonic()+160
