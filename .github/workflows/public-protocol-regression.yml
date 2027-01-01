@@ -1,0 +1,33 @@
+name: Public protocol fixture regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'integration/**'
+      - '.github/workflows/public-protocol-regression.yml'
+permissions:
+  contents: read
+concurrency:
+  group: public-protocol-regression-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  packet-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # same pinned action as existing Java regression
+        with:
+          persist-credentials: false
+      - name: Verify source identity and CPython runner
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 --version
+          python3 -c 'import sys,platform; assert sys.version_info[:2]==(3,12) and platform.machine()=="x86_64"'
+      - name: Install hash-locked public wheels
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hzlvps-protocol-venv"
+          "$RUNNER_TEMP/hzlvps-protocol-venv/bin/python" -m pip install --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r integration/requirements-public-regression.txt
+      - name: Run offline fixture tests only
+        run: |
+          "$RUNNER_TEMP/hzlvps-protocol-venv/bin/python" -B -m unittest discover -s integration -p 'test_*.py' -v
