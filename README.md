@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: requirements and design only. No implementation, test passes or production release are claimed for this new repository.**
+**Status: initial independent forwarding-core implementation (checkpoint 0001). Not an installable game plugin. No integration test passes or production release are claimed.**
 
 ## Requirements baseline
 
@@ -56,13 +56,17 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - Cross-check all historical requirements and test evidence, including blocked/failed cases, before design or code. The baseline is not yet proof of complete coverage.
 - Determine supported secure legacy ingress and identity model. An offline legacy vanilla client may not support modern encryption-only negotiation; modern anonymous encryption does not provide trusted server identity or resistance to active MITM. No insecure public fallback.
 - Reverify official release candidates and API compatibility before selecting dependencies; document exact inputs.
-- Confirm per-component license before source publication. No license is selected by this initial documentation.
+- Owner approved per-component licenses on 2027-01-01; see [LICENSE.md](LICENSE.md). Verify direct external dependencies before adding API integrations.
 - Define actual graphical-client, external authorized test-account, load and duration acceptance thresholds before making corresponding claims.
 
 ## Persistence and development rules
 
-1. Requirements and architecture first; do not write code against an unverified/incomplete requirement list.
+1. Requirements and architecture first; do not write code against an unverified/incomplete requirement list. Checkpoint 0001 is a narrowly scoped independent wire-format parser and connection-local state machine; full architecture and admission gates remain open.
 2. **Mandatory per-test checkpoint:** before running a new or revised test, commit all corresponding reviewed source, test code, safe fixtures/configuration, dependency lock and build/run definitions to this repository on `main`, using `[skip ci]` and no CI workflow. Confirm the remote commit and read back the committed files. Test against that exact revision; never silently edit the tested source. For every test run, preserve a unique run record with the tested commit SHA, exact commands/environment, case-level actual results (PASS, FAIL, BLOCKED, NOT RUN), reviewed own JAR if built and SHA-256, or explicit reason for absent build. Commit/read back results and artifacts promptly, before proceeding to another revision. A later bug fix creates a new checkpoint; keep failed tests and historical versions traceable. Never commit secrets, raw logs, personal data or third-party binaries. If safe publication is blocked by license, credentials or access, stop and resolve the blocker instead of testing an unpersisted revision or publishing restricted content. Existing historical artifacts must not be overwritten or deleted.
 3. Local Java 25 disposable tests only, subject to the owner's isolated EULA approval. Never use production secrets or data; exclude dependencies, raw logs, worlds and databases.
 4. Record actual results, failures, exact inputs, reproducible commands and untested scope. A test count is not complete project acceptance.
 5. No CI workflow, paid action, extra branch, formal release or production change without explicit approval. Stop if safe persistence or essential requirements cannot be verified.
+
+## Implementation checkpoints
+
+- [0001 — independent forwarding core, pre-test scope and evidence](docs/CHECKPOINT-0001.md). The library is not a game plugin; it must not be deployed as one.

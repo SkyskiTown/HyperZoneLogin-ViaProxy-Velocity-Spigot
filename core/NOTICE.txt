@@ -1,0 +1,8 @@
+HyperZoneLogin-ViaProxy-Velocity-Spigot — independently authored forwarding core.
+SPDX-License-Identifier: GPL-3.0-or-later
+Corresponding source/tests/build definitions:
+https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot
+This library is not an installable Minecraft plugin and does not authenticate players.
+Interoperability reference: PaperMC/Velocity PlayerDataForwarding and ProtocolUtils at
+3d6e9690ffdde2d7a995a10a5a927ae1516c897d (GPL-3.0-or-later).
+No upstream source or third-party binary is bundled.
