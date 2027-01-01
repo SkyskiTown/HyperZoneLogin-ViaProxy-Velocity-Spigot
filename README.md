@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: checkpoint 0012-C6I prebuild — new isolated 779→778 per-hop key-binding source under test, not accepted. C6H diagnosis confirmed mismatched protocol binding; original C6G 0/34 remains. Prior C6D/E/F 200/200 selected real assertions on exact old artifact; 147/147 Python and 127/127 Java prior public regression. C6I requires independent peer and actual live validation. Full gates open; not deployable.**
+**Status: checkpoint 0012-C6I — corrected isolated 779→778 key exchange on both original candidates; actual auth/gameplay 34/34, but 4.4.2 mandatory visible login receipt timing NOT PASS (1/2 full selected scenarios). Python 153/153; new Java 62/62, independent peer 42/42; local/public identical JAR. Old C6G 0/34 preserved. Prior C6D/E/F 200/200 selected assertions on old bridge. Regressions on C6I and full gates remain open; not deployable.**
 
 ## Requirements baseline
 
@@ -121,4 +121,4 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - **0012-C6E first batch — prior-family revalidation:** [predeclared scope](docs/CHECKPOINT-0012-C6E-PRIOR.md), [4 real prior-suite passes, 48/48, exact continuation](docs/results/0012-c6e-first-summary.md). 340/393 NOT RUN yet; old native/mixed family controls still required.
 - **0012-C6E second batch — 340 and 393:** [48/48 and exact continuation](docs/results/0012-c6e-second-summary.md), all four services stacks complete. C6F prior native and mixed revalidation next.
 
-- **0012-C6I — planned correction:** [review and prebuild scope](docs/CHECKPOINT-0012-C6I-BUILD.md). Exact C6H evidence retained; not yet built or tested.
+- **0012-C6I — actual key-binding correction:** [prebuild](docs/CHECKPOINT-0012-C6I-BUILD.md), [build and peer result](docs/results/0012-c6i-build.md), [exact JAR](artifacts/viaproxy/0012-C6I/hzlvps-legacy-compatibility.jar), [selected actual 779 results](docs/results/0012-c6i-779-summary.md). 34/34 original assertions, 8/8 encryption confirmation, but only 4.4.1 fulfills all required conditions; 4.4.2 receipt timing remains NOT PASS. Previous negative result preserved.

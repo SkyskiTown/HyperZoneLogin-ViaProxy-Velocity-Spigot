@@ -76,7 +76,7 @@ Sources:
 | 26.2 | 776 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.3 | 777 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 17/17 per candidate on exact C6B experimental artifact, wire/status, encrypted-only refusal, actual 45s shared world, phase/bridge exact; full suite open |
-| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL / ATTEMPTED: C6G actual selected auth/gameplay 0/34 with mandatory oracle NOT PASS overall; see exact outcomes; full suite open |
+| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: C6I original actual 34/34 (both candidates), key confirmation 8/8; 4.4.1 selected scenario PASS, 4.4.2 mandatory receipt timing NOT PASS. Historical C6G 0/34 retained; full suite open |
 
 ## Required suite per family
 
@@ -134,3 +134,6 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C6H 779 version-binding diagnosis (offline)
 [Exact actual offline results](results/0012-c6h-version-binding.md): 24/24 expected library comparisons using exact official ViaProxy and both Velocity candidates, matching protocol pairs match; differing pairs correctly reject. Confirms C6G rejected exchange cause; no runtime fix or new actual 779 pass. C6D/E/F narrow actual 200/200 unchanged, 8 selected families on experimental artifact; 779 remains blocked, full suites zero.
+
+## 0012-C6I 779 actual key-binding correction
+[Exact C6I results](results/0012-c6i-779-summary.md): original actual 34/34 with both candidates completing actual authentication and 45s shared world. 8/8 encrypted hop confirmations; only 1/2 full selected scenarios accepted due to exact visible receipt timing on 4.4.2. Do not count as full family acceptance. Prior eight families tested on old bridge, C6I regression open. All complete suites open.
