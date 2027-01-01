@@ -2,7 +2,7 @@
 
 Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity and Spigot. Not affiliated with the upstream projects.
 
-**Status: checkpoint 0012-C6H — C6G actual 779 NOT PASS (0/34, 2 failed, 32 blocked); original libraries and reviewed call sites confirm incorrect per-hop protocol binding, C6H offline 24/24 diagnostic checks expected, both exits zero. No runtime fix yet. Prior C6D/E/F 200/200 original selected real assertions on exact C6B own phase artifact (8 selected families), 16 runner and 48 service exits zero. Public protocol 147/147, public Java 127/127. Next C6I legitimate per-hop version-binding fix design/review; earlier independent 4.4.2 initial config stall unresolved. Full gates, secure ingress, verified original address, pre-Netty, broader gameplay/cross-version and lifecycle open. Default off, isolated loopback only; not deployable.**
+**Status: checkpoint 0012-C6I prebuild — new isolated 779→778 per-hop key-binding source under test, not accepted. C6H diagnosis confirmed mismatched protocol binding; original C6G 0/34 remains. Prior C6D/E/F 200/200 selected real assertions on exact old artifact; 147/147 Python and 127/127 Java prior public regression. C6I requires independent peer and actual live validation. Full gates open; not deployable.**
 
 ## Requirements baseline
 
@@ -120,3 +120,5 @@ Every gate starts OPEN. Historical tests are not counted as passes for this new 
 - **0012-C6D — exact native wrapper receipt pass:** [scope](docs/CHECKPOINT-0012-C6D-NBT-RECEIPT.md), [four complete 12/12 suites and verified actual Chinese receipt](docs/results/0012-c6d-summary.md). [C6E previous-family regression on new own JAR](docs/CHECKPOINT-0012-C6E-PRIOR.md) next; no production or full-family promotion.
 - **0012-C6E first batch — prior-family revalidation:** [predeclared scope](docs/CHECKPOINT-0012-C6E-PRIOR.md), [4 real prior-suite passes, 48/48, exact continuation](docs/results/0012-c6e-first-summary.md). 340/393 NOT RUN yet; old native/mixed family controls still required.
 - **0012-C6E second batch — 340 and 393:** [48/48 and exact continuation](docs/results/0012-c6e-second-summary.md), all four services stacks complete. C6F prior native and mixed revalidation next.
+
+- **0012-C6I — planned correction:** [review and prebuild scope](docs/CHECKPOINT-0012-C6I-BUILD.md). Exact C6H evidence retained; not yet built or tested.

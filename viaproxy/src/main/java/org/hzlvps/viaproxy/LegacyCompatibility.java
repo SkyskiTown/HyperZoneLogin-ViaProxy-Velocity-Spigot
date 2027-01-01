@@ -16,6 +16,7 @@ import net.raphimc.viaproxy.plugins.events.Proxy2ServerChannelInitializeEvent;
 import net.raphimc.viaproxy.plugins.events.types.ITyped;
 import net.raphimc.viaproxy.protocoltranslator.viaproxy.ViaProxyConfig;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
+import net.raphimc.viaproxy.proxy.packethandler.LoginPacketHandler;
 
 import java.util.UUID;
 
@@ -26,6 +27,7 @@ import java.util.UUID;
 public final class LegacyCompatibility extends ViaProxyPlugin {
     private static final String HANDLER = "hzlvps-legacy-hello";
     private volatile int port;
+    private volatile boolean keyBinding;
 
     @Override public void onEnable() {
         // Explicit isolated fixture opt-in; no default or permissive fallback.
@@ -38,20 +40,26 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
             System.out.println("HZLVPS_LEGACY disabled"); return;
         }
         port = candidate;
+        keyBinding = "true".equals(System.getProperty("hzlvps.keyBinding.fixtureOnly", ""));
         ViaProxy.EVENT_MANAGER.register(this);
+        if (keyBinding) System.out.println("HZLVPS_KEY_BINDING enabled loopback fixture only");
         System.out.println("HZLVPS_LEGACY enabled loopback fixture only");
     }
 
     @Override public void onDisable() {
+        keyBinding = false;
         port = 0;
         ViaProxy.EVENT_MANAGER.unregister(this);
     }
 
     private boolean scope(ProxyConnection c, Channel channel) {
+        return c != null && LegacyHello.versions(c.getClientVersion(), c.getServerVersion())
+            && commonScope(c, channel);
+    }
+
+    private boolean commonScope(ProxyConnection c, Channel channel) {
         int target = port;
-        if (target == 0 || c == null || c.getClientVersion() == null || c.getServerVersion() == null
-            || !LegacyHello.versions(c.getClientVersion(), c.getServerVersion()))
-            return false;
+        if (target == 0 || c == null) return false;
         ViaProxyConfig cfg = ViaProxy.getConfig();
         return cfg != null
             && !cfg.getFrontend().isOnlineMode()
@@ -74,9 +82,28 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
             || event.isLegacyPassthrough()) return;
         Channel ch = event.getChannel();
         ProxyConnection c = ProxyConnection.fromChannel(ch);
-        if (c == null || c.getClientVersion() == null || c.getServerVersion() == null
-            || !LegacyHello.versions(c.getClientVersion(), c.getServerVersion()))
+        if (c == null) return;
+        if (keyBinding && HopKeyBinding.versions(c.getClientVersion(), c.getServerVersion())) {
+            // POST is before connection traffic. The official login handler has
+            // already been populated by Client2ProxyHandler; preserve its order.
+            var handlers = c.getPacketHandlers();
+            int index = -1;
+            for (int i = 0; i < handlers.size(); i++) {
+                if (handlers.get(i).getClass() == LoginPacketHandler.class) {
+                    if (index != -1) { event.setCancelled(true); ch.close(); return; }
+                    index = i;
+                }
+                if (handlers.get(i) instanceof HopKeyHandler) {
+                    event.setCancelled(true); ch.close(); return;
+                }
+            }
+            if (index == -1) { event.setCancelled(true); ch.close(); return; }
+            handlers.add(index, new HopKeyHandler(c, ch, () -> keyBinding && commonScope(c, ch)
+                && LegacyHello.local(ch.localAddress(), 0)
+                && LegacyHello.local(c.getC2P().localAddress(), 0)));
             return;
+        }
+        if (!LegacyHello.versions(c.getClientVersion(), c.getServerVersion())) return;
         // POST initialization can occur before connect(); remoteAddress is
         // validated when the outbound packet is actually written instead.
         if (ch.pipeline().get("via-codec") == null || ch.pipeline().get(HANDLER) != null) {

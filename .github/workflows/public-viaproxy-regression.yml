@@ -1,0 +1,52 @@
+name: Public ViaProxy Java 25 regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'viaproxy/**'
+      - '.github/workflows/public-viaproxy-regression.yml'
+permissions:
+  contents: read
+concurrency:
+  group: public-viaproxy-regression-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  viaproxy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source identity and download the exact public dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          stage="$RUNNER_TEMP/hzlvps-viaproxy"
+          mkdir "$stage"
+          fetch(){
+            curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --retry 2 --max-time 240 "$1" -o "$3"
+            echo "$2  $3" | sha256sum --check
+          }
+          fetch 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz' '760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0' "$stage/java.tar.gz"
+          mkdir "$stage/jdk"
+          tar -xzf "$stage/java.tar.gz" --strip-components=1 -C "$stage/jdk"
+          fetch 'https://github.com/ViaVersion/ViaProxy/releases/download/v3.5.1/ViaProxy-3.5.1.jar' 'd2e5a69bea90e3b5d9e1c8be182070f9af22b008d1ba2ddae998bd3961be660c' "$stage/via.jar"
+          fetch 'https://fill-data.papermc.io/v1/objects/b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78/velocity-4.4.1-1.jar' 'b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78' "$stage/velocity-4.4.1.jar"
+          fetch 'https://fill-data.papermc.io/v1/objects/14b79bd5d7fb75217d5933ba5582e41b4dcaf67a16e428c6969970430a214b7d/velocity-4.4.2-1.jar' '14b79bd5d7fb75217d5933ba5582e41b4dcaf67a16e428c6969970430a214b7d' "$stage/velocity-4.4.2.jar"
+      - name: Build and run original and new tests twice
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/hzlvps-viaproxy"
+          for build in first second; do
+            bash viaproxy/build-local.sh "$stage/jdk" "$stage/via.jar" "$stage/$build"
+          done
+          cmp "$stage/first/hzlvps-legacy-compatibility.jar" "$stage/second/hzlvps-legacy-compatibility.jar"
+          echo "PASS byte-identical ViaProxy build"
+      - name: Cross-check both exact independent receiving libraries
+        run: |
+          stage="$RUNNER_TEMP/hzlvps-viaproxy"
+          for v in 4.4.1 4.4.2; do
+            echo "PEER candidate=$v"
+            bash viaproxy/test-hop-peer.sh "$stage/jdk" "$stage/via.jar" "$stage/velocity-$v.jar" "$stage/first/hzlvps-legacy-compatibility.jar" "$stage/peer-$v"
+          done
