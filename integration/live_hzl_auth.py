@@ -29,10 +29,16 @@ INITIAL_POSE=(0.0,0.0,0.0,0.0,0.0)
 class FixtureError(RuntimeError): pass
 
 class Client:
+    protocol=PROTOCOL
+
     def __init__(self,port,name=NAME,*,transport="encrypted"):
         if name not in (NAME,PEER_NAME): raise FixtureError("unknown fixture identity")
         if transport not in ("encrypted","isolated-viaproxy-cleartext"):
             raise FixtureError("unknown isolated transport mode")
+        # The 779 translated fixture has a separately reviewed packet map.
+        # Keep native encryption restricted to its original protocol.
+        if self.protocol != PROTOCOL and (self.protocol != 779 or transport != "isolated-viaproxy-cleartext"):
+            raise FixtureError("unsupported fixture protocol/transport")
         self.transport=transport
         self.login_completed=False
         self.name=name
@@ -43,7 +49,7 @@ class Client:
         self.play_trace=[]; self.tx_trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
         self.chat=0; self.help_responses=0; self.keepalives=0; self.death_packets=0; self.commands=0; self.closed=False; self.position=INITIAL_POSE
-        self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
+        self.send(0,vint(self.protocol)+string("localhost")+struct.pack(">H",port)+b"\2")
         self.send(0,string(self.name)+offline_uuid(self.name).bytes)
     def __enter__(self): return self
     def __exit__(self,*_):
@@ -95,7 +101,7 @@ class Client:
                     size=varint(req); public=req.read(size); mode=req.read(1)
                     if size!=len(public) or size>384 or mode!=b"\0" or req.read():
                         raise FixtureError("unexpected non-offline key request")
-                    client_public,proof,inbound,outbound=negotiate(name,public,salt,self.name,PROTOCOL,False)
+                    client_public,proof,inbound,outbound=negotiate(name,public,salt,self.name,self.protocol,False)
                     self.pending_crypto=(inbound,outbound)
                     self.send(1,vint(len(client_public))+client_public+proof)
                 elif pid==2:
@@ -146,6 +152,7 @@ class Client:
                         self.compression=self.pending_compression
                 else: raise FixtureError("unknown login packet "+str(pid))
             elif self.state=="config":
+                self.observe_config(pid,data)
                 if pid==2: self.closed=True; break
                 elif pid==0:
                     self.send(1,string(read_string(io.BytesIO(data)))+b"\0")
@@ -175,13 +182,20 @@ class Client:
                     ack,self.position=teleport_ack(data,self.position)
                     self.send(0,ack); self.send(44)
                 elif pid==121:
+                    self.observe_reconfigure(data)
                     self.send(16); self.state="config"; self.reconfigurations+=1; self.send(0,CLIENT_INFO)
                 elif pid==125:
-                    self.chat+=1
-                    # Fixed public Bukkit help header observed in the pinned API.
-                    # Never print raw system-chat content or credential responses.
-                    if b"Help:" in data: self.help_responses+=1
+                    self.observe_system_chat(data)
                 elif pid==17: self.commands+=1
+    def observe_config(self,pid,data):
+        pass
+    def observe_reconfigure(self,data):
+        pass
+    def observe_system_chat(self,data):
+        self.chat+=1
+        # Retain the historical native oracle. The 779 translated fixture
+        # overrides this with visible-component decoding.
+        if b"Help:" in data: self.help_responses+=1
     def command(self,text):
         if self.closed or self.state!="play" or not self.play_logins or not self.login_completed:
             raise FixtureError("not in verified fixture play state")
