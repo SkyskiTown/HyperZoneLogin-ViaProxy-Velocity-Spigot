@@ -58,9 +58,10 @@ def read_vint(sock):
 def packet(sock,body):
     sock.sendall(vint(len(body))+body)
 
-def status(port):
+def status(port,delay=0):
     with socket.create_connection(("127.0.0.1",port),timeout=5) as s:
         packet(s,b"\0"+vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\1")
+        if delay: time.sleep(delay)
         packet(s,b"\0")
         length=read_vint(s)
         if not 0<length<1048576: raise ValueError("status frame")
@@ -221,6 +222,11 @@ v-server {{
             ("WIRE HZL actual waiting listener reachable",waiting)]:
             try: check(probe(),label); outcomes.append(True)
             except Exception as error: print("FAIL "+label+" "+type(error).__name__,flush=True); outcomes.append(False)
+        if not outcomes[0]:
+            time.sleep(1)
+            try: check(status(self.bp,.15).get("version",{}).get("protocol")==PROTOCOL,
+                       "WIRE-RETRY original Spigot delayed status")
+            except Exception as error: print("FAIL WIRE-RETRY original Spigot delayed status "+type(error).__name__,flush=True)
         return all(outcomes)
     def logs(self):
         return tuple((d/"server.raw.log").read_text(errors="replace") for d in (self.backend,self.proxy))

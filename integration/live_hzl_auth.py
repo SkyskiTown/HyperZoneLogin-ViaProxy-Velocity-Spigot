@@ -21,17 +21,21 @@ from live_stack_boot import Stack, NAME, UUID, PROTOCOL, vint, string, exact, re
 # Spigot LoginProtocols, ConfigurationProtocols, GameProtocols registries.
 CLIENT_INFO=string("en_us")+bytes([2,0,1,0,1,0,0,0])
 
+class FixtureError(RuntimeError): pass
+
 class Client:
     def __init__(self,port):
         self.s=socket.create_connection(("127.0.0.1",port),timeout=5)
         self.s.settimeout(5)
-        self.state="login"; self.compression=None
+        self.state="login"; self.compression=None; self.pending_compression=None; self.trace=[]
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
         self.chat=0; self.commands=0; self.closed=False
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
         self.send(0,string(NAME)+UUID.bytes)
     def __enter__(self): return self
-    def __exit__(self,*_): self.s.close()
+    def __exit__(self,*_):
+        print("CLIENT_WIRE_TRACE "+",".join(f"{state}:{pid}:{size}" for state,pid,size in self.trace),flush=True)
+        self.s.close()
     def send(self,pid,data=b""):
         body=vint(pid)+data
         if self.compression is not None:
@@ -57,21 +61,35 @@ class Client:
             try: pid,r=self.read()
             except (EOFError,ConnectionResetError,BrokenPipeError): self.closed=True; break
             data=r.read()
+            if len(self.trace)<80 and self.state in ("login","config"):
+                self.trace.append((self.state,pid,len(data)))
             if self.state=="login":
                 if pid==0: self.closed=True; break
-                elif pid==1: raise RuntimeError("unexpected encryption challenge")
+                elif pid==1: raise FixtureError("unexpected encryption challenge")
                 elif pid==2:
-                    self.send(3); self.state="config"; self.send(0,CLIENT_INFO)
+                    # For 26.4, SetCompression only advertises the threshold.
+                    # LoginSuccess options select activation after the uncompressed ack.
+                    if len(data)<17: raise FixtureError("short login success")
+                    flags=data[-1]
+                    if flags not in (0,2): raise FixtureError("unsupported login-success options "+str(flags))
+                    self.send(3)
+                    if flags==2:
+                        if self.pending_compression is None: raise FixtureError("missing advertised compression")
+                        self.compression=self.pending_compression
+                    self.state="config"; self.send(0,CLIENT_INFO)
                 elif pid==3:
-                    self.compression=varint(io.BytesIO(data))
+                    self.pending_compression=varint(io.BytesIO(data))
                 elif pid==4:
                     tx=varint(io.BytesIO(data)); self.send(2,vint(tx)+b"\0")
                 elif pid==5:
                     key=read_string(io.BytesIO(data)); self.send(4,string(key)+b"\0")
                 elif pid==6:
-                    if data!=b"\0": raise RuntimeError("nonzero connection options not supported by fixture")
+                    if data not in (b"\0",b"\2"): raise FixtureError("unsupported apply-options")
                     self.send(5)
-                else: raise RuntimeError("unknown login packet")
+                    if data==b"\2":
+                        if self.pending_compression is None: raise FixtureError("missing advertised compression")
+                        self.compression=self.pending_compression
+                else: raise FixtureError("unknown login packet "+str(pid))
             elif self.state=="config":
                 if pid==2: self.closed=True; break
                 elif pid==0:
@@ -81,7 +99,7 @@ class Client:
                 elif pid==4: self.send(4,data)
                 elif pid==5: self.send(5,data)
                 elif pid==15: self.send(7,b"\0") # no locally cached registry packs
-                elif pid==20: raise RuntimeError("unexpected code of conduct")
+                elif pid==20: raise FixtureError("unexpected config code of conduct")
             else:
                 if pid==33: self.closed=True; break
                 elif pid==22: self.send(21,string(read_string(io.BytesIO(data)))+b"\0")
@@ -99,7 +117,7 @@ class Client:
                 elif pid==17: self.commands+=1
     def command(self,text):
         if self.closed or self.state!="play" or not self.play_logins:
-            raise RuntimeError("not in play state")
+            raise FixtureError("not in play state")
         self.send(7,string(text))
 
 def varint(r):
@@ -119,15 +137,18 @@ def read_string(r):
     return b.decode()
 
 class Cases:
-    def __init__(self): self.passed=0;self.failed=0;self.blocked=0
+    def __init__(self): self.passed=0;self.failed=0;self.blocked=0;self.done=set()
     def test(self,label,value):
+        self.done.add(label.split()[0])
         if value: self.passed+=1; print("PASS "+label,flush=True)
         else: self.failed+=1; print("FAIL "+label,flush=True)
         return value
     def block(self,label):
-        self.blocked+=1;print("BLOCKED "+label,flush=True)
+        key=label.split()[0]
+        if key in self.done: return
+        self.done.add(key); self.blocked+=1;print("BLOCKED "+label,flush=True)
     def error(self,label,e):
-        self.failed+=1;print("FAIL "+label+" "+type(e).__name__,flush=True)
+        self.failed+=1;print("FAIL "+label+" "+type(e).__name__+(" "+str(e) if isinstance(e,FixtureError) else ""),flush=True)
 
 def observe(stack):
     db=stack.proxy/"plugins/hyperzonelogin/data/hyperzone_login.db"
@@ -181,7 +202,10 @@ def run_auth(stack):
                 results.test("AUTH-005 registration transferred to original Spigot and delivered world chunks",world)
             else:
                 for i in range(2,6): results.block("AUTH-00"+str(i))
-    except Exception as e: results.error("AUTH registration flow",e)
+    except Exception as e:
+        results.error("AUTH registration flow",e)
+        for i in range(1,6):
+            results.block("AUTH-00"+str(i)+" incomplete flow; see preceding results")
     if not registered:
         for i in range(6,10): results.block("AUTH-00"+str(i)+" registration prerequisite")
     else:
