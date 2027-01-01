@@ -24,9 +24,9 @@ Sources:
 | 1.6.2 | 74 (pre-Netty) | Representative released client; patch aliases tracked separately | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
 | 1.6.4 | 78 (pre-Netty) | 1.6.4 | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
 | 1.7.2-1.7.5 | 4 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | PARTIAL: 1.7.2 status/pong only |
-| 1.7.6-1.7.10 | 5 | 1.7.10 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.7.10 actual synthetic auth/gameplay 12/12 per candidate (0012-C4), registration, bad/good password, matching UUID, world/chunks/help, disconnect; full suite, mixed/cross-version and secure ingress open |
-| 1.8.x | 47 | 1.8.9 | ViaProxy to selected native Velocity protocol | PARTIAL: protocol 47 synthetic actual auth, same-account UUID, world/chunks, help, concurrent and reconnect; full suite open |
-| 1.9 | 107 | 1.9 | ViaProxy to selected native Velocity protocol | PARTIAL: protocol 107 synthetic actual registration, separate UUID, world/chunks, help, concurrent/exit; full suite open |
+| 1.7.6-1.7.10 | 5 | 1.7.10 | ViaProxy to selected native Velocity protocol | PARTIAL: C4 original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; full suite open |
+| 1.8.x | 47 | 1.8.9 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 47/107 mixed original 11/11 each candidate on exact C6B experimental artifact; 1.8.9 same-account UUID and actual 45s concurrent 1.9 peer; full suite open |
+| 1.9 | 107 | 1.9 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 47/107 mixed original 11/11 each candidate on exact C6B experimental artifact; 1.9 distinct peer and actual 45s concurrent 1.8.9 client; full suite open |
 | 1.9.1 | 108 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.9.2 | 109 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.9.3-1.9.4 | 110 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -35,8 +35,8 @@ Sources:
 | 1.11.1-1.11.2 | 316 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12 | 335 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12.1 | 338 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.12.2 real synthetic auth/gameplay 12/12 per candidate (0012-C2A), registration/bad+good password, matching UUID, world/chunks/help and disconnect; mixed/cross-version and full suite open |
-| 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.13 real synthetic auth/gameplay 12/12 per candidate (0012-C3); registration, bad/good password, matching UUID, world/chunks/help, disconnect; mixed/cross-version and full suite open |
+| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: C2A original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; full suite open |
+| 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | PARTIAL: C3 original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; full suite open |
 | 1.13.1 | 401 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.13.2 | 404 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.14 | 477 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -56,14 +56,14 @@ Sources:
 | 1.17.1 | 756 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.18-1.18.1 | 757 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.18.2 | 758 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.19 | 759 | 1.19.0 (= 1.19) | ViaProxy to selected native Velocity protocol | PARTIAL: 1.19.0 actual synthetic auth/gameplay 12/12 per candidate (0012-C5), registration, bad/good password, matching UUID, world/chunks/help, disconnect; full suite, signed chat, mixed/cross-version and secure ingress open |
+| 1.19 | 759 | 1.19.0 (= 1.19) | ViaProxy to selected native Velocity protocol | PARTIAL: C5 original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; signed chat, full suite open |
 | 1.19.1-1.19.2 | 760 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.19.3 | 761 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.19.4 | 762 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20-1.20.1 | 763 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.2 | 764 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.3-1.20.4 | 765 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.20.5-1.20.6 | 766 | 1.20.6 only | ViaProxy to selected native Velocity protocol | PARTIAL / BLOCKED: actual 0012-C6 4.4.1 9/12 twice (config packet 125 on correct-password reconnect); 4.4.2 first 0/12 (config stall), repeat 12/12. Intermittency and configuration boundary unresolved; no acceptance. |
+| 1.20.5-1.20.6 | 766 | 1.20.6 only | ViaProxy to selected native Velocity protocol | PARTIAL: exact C6B experimental artifact, C6D 12/12 each across both candidates and 0/350 ms ACK delay (48/48), exact actual localized success receipt after reconfiguration; historical config:125 failures retained, independent first-start stall still open; full suite open |
 | 1.21-1.21.1 | 767 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.2-1.21.3 | 768 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.4 | 769 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -75,7 +75,7 @@ Sources:
 | 26.1-26.1.2 | 775 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.2 | 776 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.3 | 777 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: synthetic native 26.4 actual 17/17 auth/gameplay, 3/3 wire and status; full suite open |
+| 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 17/17 per candidate on exact C6B experimental artifact, wire/status, encrypted-only refusal, actual 45s shared world, phase/bridge exact; full suite open |
 | 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: 26.4.1 status/pong + real synthetic pre-auth wire (canonical/offline unchanged, no normalization on 0012-B); auth/gameplay NOT RUN |
 
 ## Required suite per family
@@ -120,3 +120,11 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C6 1.20.6 attempted authenticated results (NOT ACCEPTED)
 [First outcomes](results/0012-c6-first-summary.md); [4.4.1 repeat](results/0012-c6-repeat-4.4.1.md); [4.4.2 repeat](results/0012-c6-repeat-4.4.2.md). Exact unchanged adapter, no normalization or rejection. Seven previously dual-candidate narrow auth/gameplay families (5,47,107,340,393,759,778), one attempted partial auth/gameplay family (766), one pre-auth plus status (779), one status-only (4), 57 other uncovered/blocked families. Zero complete C01–C10 suites accepted. Repeat results do not overwrite the first failures. [Consolidated evidence](results/0012-c6-summary.md): native clientbound input 125 is already out of phase at CONFIGURATION; exact sender attribution and 4.4.2 first-start stall remain open.
+
+## 0012-C6D/E new experimental phase artifact
+
+[C6D exact actual success receipt](results/0012-c6d-summary.md); [C6E first batch](results/0012-c6e-first-summary.md) and [second batch](results/0012-c6e-second-summary.md). Original selected cases 144/144 across 12 fresh stacks on the exact C6B own phase artifact; protocol 766 four runs with both ACK delays (correct-login success received in resumed PLAY), 5/340/393/759 two each. Historical prior phase and receipt failures remain in repository, separate initial 4.4.2 config stall open.
+
+## 0012-C6F prior native and mixed real regression
+
+[C6F exact results](results/0012-c6f-summary.md): 56/56 original selected actual assertions (failed=0, blocked=0). C6D/E/F combined 200/200 original selected assertions on exact C6B own phase artifact, 16/16 runner and 48/48 service exits zero. Eight narrow auth/gameplay families (5,47,107,340,393,759,766,778), one pre-auth+status (779), one status-only (4), 57 other uncovered/blocked (including 13 pre-Netty). Zero complete C01–C10 suites accepted; general same-account cross-version/mixed concurrency, graphical/complete gameplay, secure ingress, original address, lifecycle and pre-Netty remain open; prior mixed and native narrow scenarios do not satisfy all requirements.
