@@ -221,7 +221,10 @@ v-server {{
         for directory,jar,mem,extra,stop in [(b,a.spigot,"1536M",["nogui"],b"stop\n"),
                                               (v,a.velocity,"768M",[],b"end\n")]:
             with (directory/"server.raw.log").open("wb") as log:
-                process=subprocess.Popen([java,"-Xms256M","-Xmx"+mem,*jvm_options,"-jar",str(jar),*extra],
+                # The upstream decoder's own diagnostic switch is private to this
+                # disposable proxy JVM. It changes reporting, not validation.
+                proxy_options=["-Dvelocity.packet-decode-logging=true"] if a.diagnostics and directory == v else []
+                process=subprocess.Popen([java,"-Xms256M","-Xmx"+mem,*jvm_options,*proxy_options,"-jar",str(jar),*extra],
                   cwd=directory,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT)
             self.processes.append((process,stop))
         deadline=time.monotonic()+160
