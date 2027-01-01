@@ -224,9 +224,14 @@ def wait_game(c,stack,before,seconds=20):
     # cycle and chunk transmission, not just the Limbo's initial login packet.
     chunks=c.chunks; cycles=c.reconfigurations
     end=time.monotonic()+seconds
+    stable_since=None
     while time.monotonic()<end and not c.closed:
         c.pump(.4)
-        if joins(stack)>before and c.reconfigurations>cycles and c.chunks>chunks and c.last_chunk_cycle>cycles: return True
+        if c.closed: return False
+        if joins(stack)>before and c.reconfigurations>cycles and c.chunks>chunks and c.last_chunk_cycle>cycles:
+            if stable_since is None: stable_since=time.monotonic()
+            elif time.monotonic()-stable_since>=4: return True
+        else: stable_since=None
     return False
 
 def run_auth(stack):

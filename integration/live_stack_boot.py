@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import secrets
 import shutil
 import socket
@@ -87,6 +88,7 @@ def path_args(p):
         p.add_argument("--"+name.replace("_","-"),type=pathlib.Path,required=True)
     p.add_argument("--version",choices=VELOCITY_SHA,required=True)
     p.add_argument("--diagnostics",action="store_true",help="private native DEBUG logging for isolated network diagnosis")
+    p.add_argument("--connection-debug",action="store_true",help="private loopback-only JDI connection exception capture")
 
 class Stack:
     def __init__(self,a):
@@ -96,8 +98,10 @@ class Stack:
         self.root=a.scratch
         self.backend=self.root/"backend"; self.proxy=self.root/"proxy"
         self.processes=[]
+        self.observer=None
     def start(self):
         a=self.a
+        if a.connection_debug and not a.diagnostics: raise RuntimeError("connection debugging requires diagnostics")
         for path,expected,label in [(a.spigot,SPIGOT_SHA,"original-spigot"),(a.velocity,VELOCITY_SHA[a.version],"official-velocity"),
             (a.hzl,HZL_SHA,"official-hzl"),(a.own_velocity,OWN_VELOCITY_SHA,"own-velocity"),(a.own_spigot,OWN_SPIGOT_SHA,"own-spigot")]:
             check(sha256(path)==expected,"INPUT "+label+" SHA256="+expected)
@@ -224,9 +228,29 @@ v-server {{
                 # The upstream decoder's own diagnostic switch is private to this
                 # disposable proxy JVM. It changes reporting, not validation.
                 proxy_options=["-Dvelocity.packet-decode-logging=true"] if a.diagnostics and directory == v else []
+                if a.connection_debug and directory == v:
+                    proxy_options.append("-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=127.0.0.1:0")
                 process=subprocess.Popen([java,"-Xms256M","-Xmx"+mem,*jvm_options,*proxy_options,"-jar",str(jar),*extra],
                   cwd=directory,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT)
             self.processes.append((process,stop))
+        if a.connection_debug:
+            # The proxy is suspended before accepting any connections. Attach
+            # only to the OS-selected loopback debugger port in this fixture.
+            deadline=time.monotonic()+15
+            port=None
+            while time.monotonic()<deadline:
+                raw=(v/"server.raw.log").read_text(errors="replace")
+                match=re.search(r"Listening for transport dt_socket at address: (\d+)",raw)
+                if match:
+                    port=match.group(1); break
+                if self.processes[1][0].poll() is not None: break
+                time.sleep(.1)
+            if not port: raise RuntimeError("private debugger failed to listen")
+            with (v/"connection-trace.private.txt").open("wb") as log:
+                self.observer=subprocess.Popen([java,"--add-modules","jdk.jdi",
+                    str(pathlib.Path(__file__).with_name("ConnectionTrace.java")),port],
+                    cwd=v,stdout=log,stderr=subprocess.STDOUT)
+            print("DIAGNOSTIC private JDI observer started",flush=True)
         deadline=time.monotonic()+160
         while time.monotonic()<deadline:
             if any(p.poll() is not None for p,_ in self.processes):
@@ -277,6 +301,13 @@ v-server {{
                     try: p.wait(timeout=10)
                     except subprocess.TimeoutExpired: p.kill(); p.wait()
             print("STOP isolated process exit="+str(p.returncode),flush=True)
+        if self.observer is not None:
+            try: self.observer.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.observer.terminate()
+                try: self.observer.wait(timeout=5)
+                except subprocess.TimeoutExpired: self.observer.kill(); self.observer.wait()
+            print("STOP private JDI observer exit="+str(self.observer.returncode),flush=True)
 
 def main():
     p=argparse.ArgumentParser(); path_args(p); a=p.parse_args(); stack=Stack(a)
