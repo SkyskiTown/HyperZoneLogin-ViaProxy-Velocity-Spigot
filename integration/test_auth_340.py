@@ -59,6 +59,16 @@ class Auth340FixtureTest(unittest.TestCase):
         self.assertEqual(ack,bytes.fromhex("ac02"))
         self.assertEqual(move,struct.pack(">3d2fB",*pose,1))
 
+    def test_signed_teleport_id_boundaries_are_exactly_echoed(self):
+        fixed=struct.pack(">3d2fB",1.,2.,3.,4.,5.,0)
+        # Java int MAX_VALUE, MIN_VALUE and -1 actual canonical bit patterns.
+        for encoded in ("ffffffff07","8080808008","ffffffff0f"):
+            data=bytes.fromhex(encoded)
+            with self.subTest(encoded=encoded):
+                pose,ack,move=position_reply(fixed+data,None)
+                self.assertEqual(ack,data)
+                self.assertEqual(move,struct.pack(">3d2fB",*pose,1))
+
     def test_relative_pose(self):
         raw=struct.pack(">3d2fB",1.,2.,3.,4.,5.,0b10101)+b"\x07"
         pose,ack,move=position_reply(raw,(10.,20.,30.,40.,50.))
@@ -69,7 +79,7 @@ class Auth340FixtureTest(unittest.TestCase):
     def test_bad_position_rejected(self):
         good=struct.pack(">3d2fB",1.,2.,3.,4.,5.,0)
         previous=(0.,)*5
-        invalid=(good,good+b"\x80\0",good+b"\0\0",good+vint(0xffffffff),
+        invalid=(good,good+b"\x80\0",good+b"\0\0",good+vint(0x100000000),
                  struct.pack(">3d2fB",math.inf,2.,3.,4.,5.,0)+b"\0",
                  struct.pack(">3d2fB",1.,2.,3.,4.,5.,32)+b"\0")
         for data in invalid:

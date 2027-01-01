@@ -84,8 +84,13 @@ def position_reply(data, previous):
         raise FixtureError("340 nonfinite relative pose")
     r = io.BytesIO(data[33:])
     teleport = varint(r)
-    if teleport > 0x7fffffff or data[33:] != vint(teleport):
-        raise FixtureError("340 invalid teleport ID")
+    # varint() returns the unsigned bit pattern of the Java signed int.
+    # Both signed halves are valid; only reject beyond 32 bits or noncanonical
+    # encodings. Echo the exact canonical bits (negative IDs use five bytes).
+    if teleport > 0xffffffff:
+        raise FixtureError("340 teleport ID exceeds 32 bits")
+    if data[33:] != vint(teleport):
+        raise FixtureError("340 noncanonical teleport ID")
     return pose, vint(teleport), struct.pack(">3d2fB", *pose, 1)
 
 
@@ -104,6 +109,7 @@ class Client340:
         self.play_logins = self.chunks = self.help_responses = self.keepalives = self.death_packets = self.respawns = 0
         self.position = (0., 0., 0., 0., 0.)
         self.world_proven = False
+        self.negative_teleport_ids = 0
         self.trace = []
         try:
             for frame in login_frames(PROTOCOL, via.port):
@@ -119,7 +125,7 @@ class Client340:
         self.s.close()
         print(f"CLIENT_340_END state={self.state} closed={self.closed} login={self.play_logins} "
               f"chunks={self.chunks} keepalives={self.keepalives} respawns={self.respawns} "
-              f"deaths={self.death_packets}", flush=True)
+              f"deaths={self.death_packets} negative_teleport_ids={self.negative_teleport_ids}", flush=True)
         print("CLIENT_340_RX_IDS "+",".join(f"{state}:{pid}" for state, pid in self.trace), flush=True)
 
     def recv(self, n):
@@ -186,6 +192,8 @@ class Client340:
                 self.keepalives += 1
             elif pid == CB["position"]:
                 self.position, ack, move = position_reply(data, self.position)
+                if varint(io.BytesIO(ack)) & 0x80000000:
+                    self.negative_teleport_ids += 1
                 self.send(SB["accept"], ack)
                 self.send(SB["move"], move)
             elif pid == CB["health"]:
