@@ -139,7 +139,9 @@ enable-status=true
 max-players=4
 motd=Isolated fixture only
 """)
-        write(b/"whitelist.json",json.dumps([{"uuid":str(UUID),"name":NAME}])+"\n")
+        # Allow only the synthetic fixture's ordinary and HZL default mapped identities.
+        mapped=uuid.UUID(bytes=hashlib.md5(("HyperZone:"+NAME).encode()).digest(),version=3)
+        write(b/"whitelist.json",json.dumps([{"uuid":str(i),"name":NAME} for i in (UUID,mapped)])+"\n")
         write(b/"spigot.yml","settings:\n  bungeecord: false\n")
         with zipfile.ZipFile(a.velocity) as z:
             version=next(x for x in z.read("default-velocity.toml").decode().splitlines() if x.startswith("config-version = "))
@@ -209,10 +211,17 @@ v-server {{
         check("Experimental admission proof responder initialized" in vl,"BOOT own Velocity responder enabled")
         check("Using outpre waiting-area adapter" in vl and "OfflineSubModule" in vl and "backend-hzlimbo 已启动" in vl,
               "BOOT real HZL offline module and outpre limbo ready")
-        check(status(self.bp).get("version",{}).get("protocol")==PROTOCOL,"WIRE original Spigot status protocol 778")
-        check(isinstance(status(self.vp).get("version"),dict),"WIRE Velocity status response")
-        with socket.create_connection(("127.0.0.1",self.lp),timeout=5): pass
-        print("PASS WIRE HZL actual waiting listener reachable",flush=True)
+    def wire(self):
+        outcomes=[]
+        def waiting():
+            with socket.create_connection(("127.0.0.1",self.lp),timeout=5): return True
+        for label, probe in [
+            ("WIRE original Spigot status protocol 778",lambda: status(self.bp).get("version",{}).get("protocol")==PROTOCOL),
+            ("WIRE Velocity status response",lambda: isinstance(status(self.vp).get("version"),dict)),
+            ("WIRE HZL actual waiting listener reachable",waiting)]:
+            try: check(probe(),label); outcomes.append(True)
+            except Exception as error: print("FAIL "+label+" "+type(error).__name__,flush=True); outcomes.append(False)
+        return all(outcomes)
     def logs(self):
         return tuple((d/"server.raw.log").read_text(errors="replace") for d in (self.backend,self.proxy))
     def stop(self):
@@ -229,8 +238,9 @@ def main():
     p=argparse.ArgumentParser(); path_args(p); a=p.parse_args(); stack=Stack(a)
     try:
         stack.start()
-        print("BOOT_RESULT PASS (startup and status only; NOT authentication/world entry)",flush=True)
-        return 0
+        wire=stack.wire()
+        print("BOOT_RESULT "+("PASS" if wire else "FAIL WIRE")+" (startup/status only; NOT authentication/world entry)",flush=True)
+        return 0 if wire else 1
     except Exception as e:
         # Never publish raw server logs, keys, or credentials.
         print("BOOT_RESULT FAIL "+type(e).__name__+": "+str(e),flush=True)

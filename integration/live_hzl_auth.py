@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Native protocol-778 loopback test client. No external accounts, no auth bypass.
+Real commands on the public proxy-facing socket, read-only HZL DB observation
+and independent original Spigot join/world packet evidence.
+"""
+import argparse
+import io
+import pathlib
+import secrets
+import select
+import socket
+import sqlite3
+import struct
+import time
+import zlib
+
+from live_stack_boot import Stack, NAME, UUID, PROTOCOL, vint, string, exact, read_vint, packet, path_args
+
+# Packet IDs are independent of HZL internals; derived from the pinned native
+# Spigot LoginProtocols, ConfigurationProtocols, GameProtocols registries.
+CLIENT_INFO=string("en_us")+bytes([2,0,1,0,1,0,0,0])
+
+class Client:
+    def __init__(self,port):
+        self.s=socket.create_connection(("127.0.0.1",port),timeout=5)
+        self.s.settimeout(5)
+        self.state="login"; self.compression=None
+        self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
+        self.chat=0; self.commands=0; self.closed=False
+        self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
+        self.send(0,string(NAME)+UUID.bytes)
+    def __enter__(self): return self
+    def __exit__(self,*_): self.s.close()
+    def send(self,pid,data=b""):
+        body=vint(pid)+data
+        if self.compression is not None:
+            body=vint(len(body))+zlib.compress(body) if len(body)>=self.compression else b"\0"+body
+        packet(self.s,body)
+    def read(self):
+        length=read_vint(self.s)
+        if not 0<length<=2097151: raise ValueError("frame")
+        b=exact(self.s,length)
+        if self.compression is not None:
+            r=io.BytesIO(b); size=varint(r)
+            if size:
+                if size>8388608: raise ValueError("frame expansion")
+                obj=zlib.decompressobj()
+                b=obj.decompress(r.read(),size+1)
+                if len(b)!=size or not obj.eof or obj.unused_data: raise ValueError("bad compression")
+            else: b=r.read()
+        r=io.BytesIO(b); return varint(r),r
+    def pump(self,duration):
+        deadline=time.monotonic()+duration
+        while time.monotonic()<deadline and not self.closed:
+            if not select.select([self.s],[],[],min(.2,max(0,deadline-time.monotonic())))[0]: continue
+            try: pid,r=self.read()
+            except (EOFError,ConnectionResetError,BrokenPipeError): self.closed=True; break
+            data=r.read()
+            if self.state=="login":
+                if pid==0: self.closed=True; break
+                elif pid==1: raise RuntimeError("unexpected encryption challenge")
+                elif pid==2:
+                    self.send(3); self.state="config"; self.send(0,CLIENT_INFO)
+                elif pid==3:
+                    self.compression=varint(io.BytesIO(data))
+                elif pid==4:
+                    tx=varint(io.BytesIO(data)); self.send(2,vint(tx)+b"\0")
+                elif pid==5:
+                    key=read_string(io.BytesIO(data)); self.send(4,string(key)+b"\0")
+                elif pid==6:
+                    if data!=b"\0": raise RuntimeError("nonzero connection options not supported by fixture")
+                    self.send(5)
+                else: raise RuntimeError("unknown login packet")
+            elif self.state=="config":
+                if pid==2: self.closed=True; break
+                elif pid==0:
+                    self.send(1,string(read_string(io.BytesIO(data)))+b"\0")
+                elif pid==3:
+                    self.send(3); self.state="play"
+                elif pid==4: self.send(4,data)
+                elif pid==5: self.send(5,data)
+                elif pid==15: self.send(7,b"\0") # no locally cached registry packs
+                elif pid==20: raise RuntimeError("unexpected code of conduct")
+            else:
+                if pid==33: self.closed=True; break
+                elif pid==22: self.send(21,string(read_string(io.BytesIO(data)))+b"\0")
+                elif pid==46: self.send(28,data)
+                elif pid==63: self.send(45,data)
+                elif pid==51:
+                    self.play_logins+=1
+                elif pid==47: self.chunks+=1; self.last_chunk_cycle=self.reconfigurations
+                elif pid==12: self.send(11,struct.pack(">f",8.0))
+                elif pid==74:
+                    self.send(0,vint(varint(io.BytesIO(data)))); self.send(44)
+                elif pid==121:
+                    self.send(16); self.state="config"; self.reconfigurations+=1; self.send(0,CLIENT_INFO)
+                elif pid==125: self.chat+=1
+                elif pid==17: self.commands+=1
+    def command(self,text):
+        if self.closed or self.state!="play" or not self.play_logins:
+            raise RuntimeError("not in play state")
+        self.send(7,string(text))
+
+def varint(r):
+    n=0
+    for i in range(5):
+        b=r.read(1)
+        if not b: raise EOFError()
+        x=b[0]; n|=(x&127)<<(7*i)
+        if x<128: return n
+    raise ValueError("varint")
+
+def read_string(r):
+    n=varint(r)
+    if not 0<=n<=32767: raise ValueError("string")
+    b=r.read(n)
+    if len(b)!=n: raise EOFError()
+    return b.decode()
+
+class Cases:
+    def __init__(self): self.passed=0;self.failed=0;self.blocked=0
+    def test(self,label,value):
+        if value: self.passed+=1; print("PASS "+label,flush=True)
+        else: self.failed+=1; print("FAIL "+label,flush=True)
+        return value
+    def block(self,label):
+        self.blocked+=1;print("BLOCKED "+label,flush=True)
+    def error(self,label,e):
+        self.failed+=1;print("FAIL "+label+" "+type(e).__name__,flush=True)
+
+def observe(stack):
+    db=stack.proxy/"plugins/hyperzonelogin/data/hyperzone_login.db"
+    with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True,timeout=3) as c:
+        # Only synthetic fixture records; never read or publish unrelated data.
+        # Hash string is used solely in memory for comparison against the
+        # random disposable password; it is never printed.
+        auth=c.execute("select password_hash,hash_format,user_uuid,login_fail_count from hz_offline_auth where lower(name)=lower(?)",(NAME,)).fetchone()
+        profiles=c.execute("select p.uuid from hz_in_game_profile p join hz_hzl_user u on p.id=u.active_in_game_profile_id and p.user_uuid=u.id join hz_offline_auth a on a.user_uuid=u.id where lower(a.name)=lower(?)",(NAME,)).fetchall()
+        return auth,profiles
+
+def joins(stack):
+    b,_=stack.logs()
+    return b.count(NAME+" joined the game")
+
+def wait_play(c,seconds=20):
+    end=time.monotonic()+seconds
+    while time.monotonic()<end and not c.closed and not (c.state=="play" and c.play_logins):
+        c.pump(.4)
+    return not c.closed and c.state=="play" and c.play_logins>0
+
+def wait_game(c,stack,before,seconds=20):
+    # Evidence must include actual original backend join, a new configuration
+    # cycle and chunk transmission, not just the Limbo's initial login packet.
+    chunks=c.chunks; cycles=c.reconfigurations
+    end=time.monotonic()+seconds
+    while time.monotonic()<end and not c.closed:
+        c.pump(.4)
+        if joins(stack)>before and c.reconfigurations>cycles and c.chunks>chunks and c.last_chunk_cycle>cycles: return True
+    return False
+
+def run_auth(stack):
+    results=Cases()
+    password=secrets.token_hex(16)
+    registered=False
+    try:
+        with Client(stack.vp) as c:
+            if results.test("AUTH-001 actual unregistered client reaches waiting play",wait_play(c)):
+                c.pump(1.5)
+                auth,_=observe(stack)
+                results.test("AUTH-002 no credential or backend join before authentication",auth is None and joins(stack)==0)
+                c.command("register "+password+" "+secrets.token_hex(16))
+                c.pump(2)
+                auth,_=observe(stack)
+                results.test("AUTH-003 mismatched confirmation creates no account or backend join",not c.closed and auth is None and joins(stack)==0)
+                c.command("register "+password+" "+password)
+                world=wait_game(c,stack,0)
+                auth,profiles=observe(stack)
+                registered=bool(auth and auth[0] and auth[0]!=password and auth[2] and profiles)
+                results.test("AUTH-004 real registration persisted nonplaintext credential and bound active profile",registered)
+                results.test("AUTH-005 registration transferred to original Spigot and delivered world chunks",world)
+            else:
+                for i in range(2,6): results.block("AUTH-00"+str(i))
+    except Exception as e: results.error("AUTH registration flow",e)
+    if not registered:
+        for i in range(6,10): results.block("AUTH-00"+str(i)+" registration prerequisite")
+    else:
+        time.sleep(1)
+        before=joins(stack)
+        try:
+            with Client(stack.vp) as c:
+                if results.test("AUTH-006 registered identity reconnects to waiting play",wait_play(c)):
+                    c.pump(1.5)
+                    previous,_=observe(stack)
+                    c.command("login "+secrets.token_hex(16)); c.pump(3)
+                    after,_=observe(stack)
+                    results.test("AUTH-007 wrong password increments failed attempts without entering backend",
+                        bool(previous and after and (after[3] or 0)>(previous[3] or 0) and joins(stack)==before))
+                else: results.block("AUTH-007 waiting play prerequisite")
+        except Exception as e: results.error("AUTH wrong password flow",e)
+        time.sleep(1)
+        before=joins(stack)
+        try:
+            with Client(stack.vp) as c:
+                if results.test("AUTH-008 fresh reconnect requires login",wait_play(c) and joins(stack)==before):
+                    c.command("login "+password)
+                    results.test("AUTH-009 correct password reaches original Spigot world",wait_game(c,stack,before))
+                else: results.block("AUTH-009 waiting play prerequisite")
+        except Exception as e: results.error("AUTH correct password flow",e)
+    print(f"AUTH_RESULT passed={results.passed} failed={results.failed} blocked={results.blocked}",flush=True)
+    return results.failed==0 and results.blocked==0
+
+def main():
+    p=argparse.ArgumentParser();path_args(p);a=p.parse_args();stack=Stack(a)
+    try:
+        stack.start()
+        wire=stack.wire()
+        auth=run_auth(stack)
+        return 0 if wire and auth else 1
+    except Exception as e:
+        print("STACK_AUTH_RESULT FAIL "+type(e).__name__,flush=True)
+        return 1
+    finally: stack.stop()
+
+if __name__=="__main__": raise SystemExit(main())
