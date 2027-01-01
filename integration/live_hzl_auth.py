@@ -15,7 +15,8 @@ import struct
 import time
 import zlib
 
-from live_stack_boot import Stack, NAME, UUID, PROTOCOL, vint, string, exact, read_vint, packet, path_args
+from live_stack_boot import Stack, NAME, UUID, PROTOCOL, vint, string, exact, read_vint, path_args
+from client_crypto_778 import negotiate, TESTED_CRYPTOGRAPHY_VERSION
 
 # Packet IDs are independent of HZL internals; derived from the pinned native
 # Spigot LoginProtocols, ConfigurationProtocols, GameProtocols registries.
@@ -28,6 +29,7 @@ class Client:
         self.s=socket.create_connection(("127.0.0.1",port),timeout=5)
         self.s.settimeout(5)
         self.state="login"; self.compression=None; self.pending_compression=None; self.trace=[]
+        self.pending_crypto=None; self.inbound=None; self.outbound=None
         self.play_logins=0; self.chunks=0; self.reconfigurations=0; self.last_chunk_cycle=-1
         self.chat=0; self.commands=0; self.closed=False
         self.send(0,vint(PROTOCOL)+string("localhost")+struct.pack(">H",port)+b"\2")
@@ -40,11 +42,15 @@ class Client:
         body=vint(pid)+data
         if self.compression is not None:
             body=vint(len(body))+zlib.compress(body) if len(body)>=self.compression else b"\0"+body
-        packet(self.s,body)
+        frame=vint(len(body))+body
+        self.s.sendall(self.outbound.update(frame) if self.outbound else frame)
+    def recv(self,n):
+        data=self.s.recv(n)
+        return self.inbound.update(data) if self.inbound and data else data
     def read(self):
-        length=read_vint(self.s)
+        length=read_vint(self)
         if not 0<length<=2097151: raise ValueError("frame")
-        b=exact(self.s,length)
+        b=exact(self,length)
         if self.compression is not None:
             r=io.BytesIO(b); size=varint(r)
             if size:
@@ -65,12 +71,31 @@ class Client:
                 self.trace.append((self.state,pid,len(data)))
             if self.state=="login":
                 if pid==0: self.closed=True; break
-                elif pid==1: raise FixtureError("unexpected encryption challenge")
+                elif pid==1:
+                    if self.pending_crypto or self.inbound: raise FixtureError("duplicate key exchange")
+                    req=io.BytesIO(data); salt=req.read(8); name=read_string(req)
+                    size=varint(req); public=req.read(size); mode=req.read(1)
+                    if size!=len(public) or size>384 or mode!=b"\0" or req.read():
+                        raise FixtureError("unexpected non-offline key request")
+                    client_public,proof,inbound,outbound=negotiate(name,public,salt,NAME,PROTOCOL,False)
+                    self.pending_crypto=(inbound,outbound)
+                    self.send(1,vint(len(client_public))+client_public+proof)
                 elif pid==2:
                     # For 26.4, SetCompression only advertises the threshold.
                     # LoginSuccess options select activation after the uncompressed ack.
-                    if len(data)<17: raise FixtureError("short login success")
-                    flags=data[-1]
+                    # Validate decrypted profile structure before accepting success.
+                    profile=io.BytesIO(data); identity=profile.read(16)
+                    name=read_string(profile); count=varint(profile)
+                    if len(identity)!=16 or name!=NAME or count>64: raise FixtureError("invalid login profile")
+                    for _ in range(count):
+                        read_string(profile); read_string(profile); signed=profile.read(1)
+                        if signed==b"\1": read_string(profile)
+                        elif signed!=b"\0": raise FixtureError("invalid login property signature flag")
+                    session=profile.read(16); options=profile.read(1)
+                    if len(session)!=16 or len(options)!=1 or profile.read() or not self.inbound:
+                        raise FixtureError("invalid encrypted login success")
+                    flags=options[0]
+                    print("PASS CLIENT encrypted LoginSuccess decoded (loopback only)",flush=True)
                     if flags not in (0,2): raise FixtureError("unsupported login-success options "+str(flags))
                     self.send(3)
                     if flags==2:
@@ -84,8 +109,15 @@ class Client:
                 elif pid==5:
                     key=read_string(io.BytesIO(data)); self.send(4,string(key)+b"\0")
                 elif pid==6:
-                    if data not in (b"\0",b"\2"): raise FixtureError("unsupported apply-options")
+                    if data not in (b"\0",b"\1",b"\2"): raise FixtureError("unsupported apply-options")
+                    if data==b"\1" and (not self.pending_crypto or self.inbound):
+                        raise FixtureError("unnegotiated encryption options")
+                    # Acknowledge in the old framing before switching the stream.
                     self.send(5)
+                    if data==b"\1":
+                        self.inbound,self.outbound=self.pending_crypto
+                        self.pending_crypto=None
+                        print("CLIENT encrypted options acknowledged; awaiting encrypted LoginSuccess",flush=True)
                     if data==b"\2":
                         if self.pending_compression is None: raise FixtureError("missing advertised compression")
                         self.compression=self.pending_compression
@@ -116,8 +148,8 @@ class Client:
                 elif pid==125: self.chat+=1
                 elif pid==17: self.commands+=1
     def command(self,text):
-        if self.closed or self.state!="play" or not self.play_logins:
-            raise FixtureError("not in play state")
+        if self.closed or self.state!="play" or not self.play_logins or not self.inbound or not self.outbound:
+            raise FixtureError("not in encrypted play state")
         self.send(7,string(text))
 
 def varint(r):
@@ -238,6 +270,7 @@ def main():
     p=argparse.ArgumentParser();path_args(p);a=p.parse_args();stack=Stack(a)
     try:
         stack.start()
+        print("CLIENT requires cryptography "+TESTED_CRYPTOGRAPHY_VERSION,flush=True)
         wire=stack.wire()
         auth=run_auth(stack)
         return 0 if wire and auth else 1
