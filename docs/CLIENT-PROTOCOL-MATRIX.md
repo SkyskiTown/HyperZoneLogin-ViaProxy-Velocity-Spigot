@@ -76,7 +76,7 @@ Sources:
 | 26.2 | 776 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.3 | 777 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 17/17 per candidate on exact C6B experimental artifact, wire/status, encrypted-only refusal, actual 45s shared world, phase/bridge exact; full suite open |
-| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: 26.4.1 status/pong + real synthetic pre-auth wire (canonical/offline unchanged, no normalization on 0012-B); auth/gameplay NOT RUN |
+| 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL / ATTEMPTED: C6G actual selected auth/gameplay 0/34 with mandatory oracle NOT PASS overall; see exact outcomes; full suite open |
 
 ## Required suite per family
 
@@ -128,3 +128,6 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 ## 0012-C6F prior native and mixed real regression
 
 [C6F exact results](results/0012-c6f-summary.md): 56/56 original selected actual assertions (failed=0, blocked=0). C6D/E/F combined 200/200 original selected assertions on exact C6B own phase artifact, 16/16 runner and 48/48 service exits zero. Eight narrow auth/gameplay families (5,47,107,340,393,759,766,778), one pre-auth+status (779), one status-only (4), 57 other uncovered/blocked (including 13 pre-Netty). Zero complete C01–C10 suites accepted; general same-account cross-version/mixed concurrency, graphical/complete gameplay, secure ingress, original address, lifecycle and pre-Netty remain open; prior mixed and native narrow scenarios do not satisfy all requirements.
+
+## 0012-C6G protocol 779 selected actual regression
+[Exact C6G results](results/0012-c6g-summary.md): 0/34 original selected actual assertions, failed=2, blocked=32. Not accepted; nine-family target not achieved. Both candidate outcomes preserved. Zero complete C01–C10 suites; historical failures retained, initial configuration stall and generalized compatibility/security/lifecycle remain open.
