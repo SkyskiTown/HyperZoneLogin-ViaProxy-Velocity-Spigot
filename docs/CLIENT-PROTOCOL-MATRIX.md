@@ -63,7 +63,7 @@ Sources:
 | 1.20-1.20.1 | 763 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.2 | 764 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.3-1.20.4 | 765 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.20.5-1.20.6 | 766 | 1.20.6 | ViaProxy to selected native Velocity protocol | PARTIAL: 1.20.6 status/pong + real synthetic pre-auth wire (canonical/offline unchanged, no normalization on 0012-B); auth/gameplay NOT RUN |
+| 1.20.5-1.20.6 | 766 | 1.20.6 only | ViaProxy to selected native Velocity protocol | PARTIAL / BLOCKED: actual 0012-C6 4.4.1 9/12 twice (config packet 125 on correct-password reconnect); 4.4.2 first 0/12 (config stall), repeat 12/12. Intermittency and configuration boundary unresolved; no acceptance. |
 | 1.21-1.21.1 | 767 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.2-1.21.3 | 768 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.4 | 769 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -117,3 +117,6 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C5 1.19.0 actual authenticated results
 [Consolidated evidence](results/0012-c5-summary.md), 12/12 actual selected authentication/gameplay cases on each Velocity candidate with exact unchanged own 0012-B artifact, both exit 0. Exactly three 759 normalizations and two negative teleport IDs each; no optional query received. Actual binary profile, compression, synthetic unsigned command framing, system chat and chunk packet receipt. Seven narrow auth/gameplay families (5,47,107,340,393,759,778), two other modern pre-auth+status (766,779), one status-only (4), 57 other uncovered/blocked families. Zero complete C01–C10 suites accepted. Next family 766 (1.20.6).
+
+## 0012-C6 1.20.6 attempted authenticated results (NOT ACCEPTED)
+[First outcomes](results/0012-c6-first-summary.md); [4.4.1 repeat](results/0012-c6-repeat-4.4.1.md); [4.4.2 repeat](results/0012-c6-repeat-4.4.2.md). Exact unchanged adapter, no normalization or rejection. Seven previously dual-candidate narrow auth/gameplay families (5,47,107,340,393,759,778), one attempted partial auth/gameplay family (766), one pre-auth plus status (779), one status-only (4), 57 other uncovered/blocked families. Zero complete C01–C10 suites accepted. Repeat results do not overwrite the first failures.
