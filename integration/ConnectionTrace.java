@@ -9,7 +9,9 @@ import java.util.*;
 class ConnectionTrace {
     private static final String CONNECTION="com.velocitypowered.proxy.connection.MinecraftConnection";
     private static final String PLAYER="com.velocitypowered.proxy.connection.client.ConnectedPlayer";
-    private static final Set<String> TARGETS=Set.of(CONNECTION,PLAYER);
+    private static final String GUARD="org.hzlvps.spigot.ChannelAdmission";
+    private static final String NATIVE="net.minecraft.network.Connection";
+    private static final Set<String> TARGETS=Set.of(CONNECTION,PLAYER,GUARD,GUARD+"$Raw",GUARD+"$Decoded",NATIVE);
 
     static void arm(VirtualMachine vm, ReferenceType type) {
         for (Method m:type.methods()) {
@@ -17,7 +19,10 @@ class ConnectionTrace {
                 && m.signature().endsWith("Ljava/lang/Throwable;)V");
             boolean player=type.name().equals(PLAYER) && m.name().equals("handleConnectionException")
                 && m.signature().contains("Ljava/lang/Throwable;Z");
-            if (!connection && !player) continue;
+            boolean reject=type.name().equals(GUARD) && m.name().equals("reject") && m.signature().equals("()V");
+            boolean inbound=(type.name().equals(GUARD+"$Raw") || type.name().equals(GUARD+"$Decoded") || type.name().equals(NATIVE))
+                && m.name().equals("exceptionCaught") && m.signature().endsWith("Ljava/lang/Throwable;)V");
+            if (!connection && !player && !reject && !inbound) continue;
             BreakpointRequest r=vm.eventRequestManager().createBreakpointRequest(m.location());
             r.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD);
             r.enable();
@@ -37,6 +42,20 @@ class ConnectionTrace {
             Value c=cause==null?null:t.getValue(cause);
             if (!(c instanceof ObjectReference next) || next.equals(t)) break;
             t=next;
+        }
+    }
+    static Value field(ObjectReference obj,String name) {
+        if (obj==null) return null;
+        Field f=obj.referenceType().fieldByName(name);
+        return f==null?null:obj.getValue(f);
+    }
+    static void guard(StackFrame f) {
+        ObjectReference obj=f.thisObject();
+        Value gate=field(obj,"gate");
+        if (gate instanceof ObjectReference g && field(g,"state") instanceof ObjectReference state) {
+            Value name=field(state,"name");
+            System.out.println("GUARD_STATE "+(name instanceof StringReference s?s.value():"unknown")
+                +" closing="+field(obj,"closing"));
         }
     }
     static void frames(ThreadReference thread) throws IncompatibleThreadStateException {
@@ -69,7 +88,9 @@ class ConnectionTrace {
                         if (e instanceof ClassPrepareEvent p) arm(vm,p.referenceType());
                         if (e instanceof BreakpointEvent b) {
                             System.out.println("HIT "+b.location().declaringType().name()+"."+b.location().method().name());
-                            List<Value> arguments=b.thread().frame(0).getArgumentValues();
+                            StackFrame frame=b.thread().frame(0);
+                            if (b.location().declaringType().name().equals(GUARD)) guard(frame);
+                            List<Value> arguments=frame.getArgumentValues();
                             if (arguments.size()>1 && arguments.get(1) instanceof ObjectReference t) describe(t);
                             frames(b.thread());
                         }

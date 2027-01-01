@@ -1,0 +1,3 @@
+# 0008-D pre-test: backend guard rejection diagnostic
+
+0008-C reproduced both disconnections, but neither armed proxy exception-handler breakpoint was hit. Observe the original Spigot process in a fresh local isolated fixture instead, using the existing opt-in random loopback JDWP/JDI harness. Add narrowly scoped breakpoints at our guard's reject and inbound exception handlers and the native connection exception handler. At guard rejection read only the enum state and closing flag, and record the code location stack. No changes to any plugin jar, no auth relaxation or production debug interface, no package binary produced. Record sanitized evidence including original status probe; repeat unchanged 11-case test with corrected sustained-world predicate.
