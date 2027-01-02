@@ -8,6 +8,10 @@ Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity 
 
 New opt-in session-bound client version metadata, preserved independently from authorization. Official PlaceholderAPI 2.12.3 is supported by a separate Spigot expansion; it is not a Paper dependency. See [client version and PlaceholderAPI guide](docs/CLIENT-VERSION-PLACEHOLDERAPI.md), [checkpoint](docs/CHECKPOINT-0012-C6P-CLIENT-VERSION.md), and [build evidence](docs/results/0012-c6p-build.md), and [actual live evidence](docs/results/0012-c6p-live.md). Six selected good-key original regression scenarios 80/80, exact metadata/old-STATUS controls 6/6; three real PAPI scenarios exact (7/7 joined-player replacements; 7/7 stale-session unknown; 3/3 startup null/unsupported checks). Initial console-reporting fixture failure retained separately, corrected and rerun. Experimental only; previous coverage limits, security gates, and non-deployable status remain unchanged.
 
+## C6Q offline 1.6.4 encryption framing / Suite Next follow-up
+
+C6P metadata is now consumed by the TGBridge Spigot .2 adapter in [Suite Next](https://github.com/SkyskiTown/Skyski-Suite-Next/blob/15170c7dcf613ed8a6144d2f8c923ea6532855a0/docs/TGBRIDGE-CLIENT-VERSION-ACCEPTANCE-2027-01-02.md): actual Spigot/ViaProxy/Velocity/HZL/PAPI, synthetic wire clients 47/107, local Telegram/actual Suite router and simulated MSN boundary; 179 checks passed, no production/external account claim. On this repository the new [C6Q checkpoint](docs/CHECKPOINT-0012-C6Q-PRENETTY164-ENCRYPTION-FRAMING.md) and [local/public evidence](docs/results/0012-c6q-prenetty164-encryption-framing.md) add 30/30 **offline only** encryption request/response framing checks; all 176/176 ViaProxy checks passed twice both locally and on public Actions, 42/42 peer checks dual candidates. C6P runtime artifact digest remains byte-identical. 1.6.4 real login/encryption transition/gameplay remain unimplemented; 13 pre-Netty families still blocked.
+
 ## Requirements baseline
 
 | ID | Requirement |
