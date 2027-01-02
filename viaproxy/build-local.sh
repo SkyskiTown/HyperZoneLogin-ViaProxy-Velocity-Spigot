@@ -21,4 +21,5 @@ cp "$root/LICENSES/GPL-3.0-or-later.txt" "$out/classes/LICENSES/"
 "$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.PreNetty164PreludeTest
 "$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.PreNetty164StatusTest
 "$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.PreNetty164LoginBoundaryTest
+"$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.PreNetty164EncryptionBoundaryTest
 sha256sum "$out/hzlvps-legacy-compatibility.jar"
