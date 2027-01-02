@@ -1,0 +1,6 @@
+name: HZLVPSPapiObserver
+main: org.hzlvps.spigot.placeholderapi.probe.PapiObserver
+version: 0.0.1-test
+api-version: '26.4'
+depend: [PlaceholderAPI, HZLVPSVersionPlaceholders]
+description: Isolated test-only PlaceholderAPI string parser observer. Never deploy.
