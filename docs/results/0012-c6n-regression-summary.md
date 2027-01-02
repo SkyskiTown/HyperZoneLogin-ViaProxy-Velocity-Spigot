@@ -2,14 +2,14 @@
 
 [Predeclared procedure](../CHECKPOINT-0012-C6N-REGRESSION.md) source `e3c7da82b5248c19d6ffe386fa5d0ecd357fe375`. [Build result](0012-c6n-build.md), exact own experimental ViaProxy JAR `d25d83993ccfcb68636f0c611d731735751678c8949da09ad7c5196fbc0c338e`, C6J phase, Spigot 0005 and five original input JARs and 47 pinned HZL dependencies. Local/public Python 164/164, [public run 53247691180](https://github.com/SkyskiTown/HyperZoneLogin-ViaProxy-Velocity-Spigot/actions/runs/53247691180) job 164897483613. Every scenario fresh isolated loopback using the new old-status adapter and unchanged selected prior auth/gameplay tests.
 
-**3/6 concluded, 3/6 whole scenarios PASS; 41/80 original selected assertions passed, failed=0, blocked=0, unaccounted=0, pending=39.** The real old status precondition/marker gate is additional, not counted as an original assertion.
+**4/6 concluded, 4/6 whole scenarios PASS; 58/80 original selected assertions passed, failed=0, blocked=0, unaccounted=0, pending=22.** The real old status precondition/marker gate is additional, not counted as an original assertion.
 
 | Candidate-scenario | Selected original results | Old STATUS gate | Whole result | Runner exit | Three service exits |
 |---|---|---|---|---|---|---|
 | [4.4.1-5](0012-c6n-reg-4.4.1-5.md) | 12/12, failed=0, blocked=0 | PASS | PASS | 0 | 0,0,0 |
 | [4.4.2-5](0012-c6n-reg-4.4.2-5.md) | 12/12, failed=0, blocked=0 | PASS | PASS | 0 | 0,0,0 |
 | [4.4.1-779](0012-c6n-reg-4.4.1-779.md) | 17/17, failed=0, blocked=0 | PASS | PASS | 0 | 0,0,0 |
-| 4.4.2-779 | IN PROGRESS / NOT RUN | — | — | — | — |
+| [4.4.2-779](0012-c6n-reg-4.4.2-779.md) | 17/17, failed=0, blocked=0 | PASS | PASS | 0 | 0,0,0 |
 | 4.4.1-legacy | IN PROGRESS / NOT RUN | — | — | — | — |
 | 4.4.2-legacy | IN PROGRESS / NOT RUN | — | — | — | — |
 
