@@ -46,7 +46,10 @@ def main():
     finally:sys.argv=saved
     s=VersionStack.instance;via=C6NFixture.instance
     if s is None or via is None:return 1
-    bl,vl=s.logs();vlog=(via.root/'raw.private.log').read_text(errors='replace')
+    bl,_=s.logs();vlog=(via.root/'raw.private.log').read_text(errors='replace')
+    # Velocity's console logger is not included in the diagnostic network appender.
+    # Read its single original stdout source, never combine duplicated streams.
+    vl=(s.proxy/'server.raw.log').read_text(errors='replace')
     observations=collections.Counter(int(x) for x in re.findall(r'HZLVPS_VERSION backend observed protocol=(\d+) version=',bl))
     unknown=bl.count('HZLVPS_VERSION backend unknown')
     front=(vlog.count('HZLVPS_VERSION front observed'),vl.count('HZLVPS_VERSION front verified'),vl.count('HZLVPS_VERSION backend bound'))
