@@ -2,6 +2,8 @@
 package org.hzlvps.viaproxy;
 
 import com.viaversion.viaversion.api.protocol.packet.State;
+import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import com.viaversion.viaversion.api.protocol.version.VersionType;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -10,15 +12,18 @@ import io.netty.channel.ChannelPromise;
 import io.netty.util.ReferenceCountUtil;
 import net.lenni0451.lambdaevents.EventHandler;
 import net.raphimc.netminecraft.constants.ConnectionState;
+import net.raphimc.netminecraft.constants.MCPipeline;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.ViaProxyPlugin;
 import net.raphimc.viaproxy.plugins.events.Proxy2ServerChannelInitializeEvent;
+import net.raphimc.viaproxy.plugins.events.Client2ProxyChannelInitializeEvent;
 import net.raphimc.viaproxy.plugins.events.types.ITyped;
 import net.raphimc.viaproxy.protocoltranslator.viaproxy.ViaProxyConfig;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import net.raphimc.viaproxy.proxy.packethandler.LoginPacketHandler;
 
 import java.util.UUID;
+import java.net.InetSocketAddress;
 
 /**
  * Experimental loopback-only ViaProxy extension. Never changes authentication,
@@ -28,6 +33,7 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
     private static final String HANDLER = "hzlvps-legacy-hello";
     private volatile int port;
     private volatile boolean keyBinding;
+    private volatile boolean preNettyStatus;
 
     @Override public void onEnable() {
         // Explicit isolated fixture opt-in; no default or permissive fallback.
@@ -41,13 +47,16 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
         }
         port = candidate;
         keyBinding = "true".equals(System.getProperty("hzlvps.keyBinding.fixtureOnly", ""));
+        preNettyStatus = "true".equals(System.getProperty("hzlvps.preNetty164.statusFixtureOnly", ""));
         ViaProxy.EVENT_MANAGER.register(this);
         if (keyBinding) System.out.println("HZLVPS_KEY_BINDING enabled loopback fixture only");
+        if (preNettyStatus) System.out.println("HZLVPS_164_STATUS requested loopback fixture only");
         System.out.println("HZLVPS_LEGACY enabled loopback fixture only");
     }
 
     @Override public void onDisable() {
         keyBinding = false;
+        preNettyStatus = false;
         port = 0;
         ViaProxy.EVENT_MANAGER.unregister(this);
     }
@@ -76,6 +85,72 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
             && c.getC2P() != null && LegacyHello.local(c.getC2P().remoteAddress(), 0);
     }
 
+    private boolean nativeVersion(ProtocolVersion version) {
+        return version != null && version.isKnown() && !version.isSnapshot()
+            && version.getVersionType() == VersionType.RELEASE
+            && version.getOriginalVersion() == PreNetty164Status.NATIVE_PROTOCOL;
+    }
+
+    private boolean preNettyConfig(ViaProxyConfig cfg) {
+        int target=port;
+        // Scope is narrower than the existing general legacy hello correction.
+        // No passthrough, auth/forwarding changes, custom MOTD, or remote route.
+        return preNettyStatus && target!=0 && cfg!=null
+            && !cfg.getFrontend().isOnlineMode()
+            && !cfg.getFrontend().useHaProxy() && !cfg.getBackend().useHaProxy()
+            && cfg.getFrontend().getWildcardDomainHandling()==ViaProxyConfig.WildcardDomainHandling.NONE
+            && !cfg.getProxy().shouldAllowLegacyClientPassthrough()
+            && cfg.getBackend().getAuthMethod()==ViaProxyConfig.AuthMethod.NONE
+            && cfg.getBackend().getProxy()==null && !cfg.getBackend().useBetaCraftAuth()
+            && cfg.getProxy().getAccount()==null && !cfg.getProxy().shouldPassthroughBungeeCordPlayerInfo()
+            && cfg.getFrontend().getMotd().getDescription().isBlank()
+            && cfg.getFrontend().getMotd().getFaviconPath().isBlank()
+            && LegacyHello.configuredLocal(cfg.getFrontend().getBindAddress(),0)
+            && LegacyHello.configuredLocal(cfg.getBackend().getAddress(),target)
+            && nativeVersion(cfg.getBackend().getVersion());
+    }
+
+    private boolean preNettyFront(Channel ch) {
+        ViaProxyConfig cfg=ViaProxy.getConfig();
+        return preNettyConfig(cfg) && ch.isActive()
+            && LegacyHello.local(ch.remoteAddress(),0)
+            && LegacyHello.local(ch.localAddress(),((InetSocketAddress)cfg.getFrontend().getBindAddress()).getPort())
+            && ch.attr(MCPipeline.ENCRYPTION_ATTRIBUTE_KEY).get()==null
+            && Integer.valueOf(-1).equals(ch.attr(MCPipeline.COMPRESSION_THRESHOLD_ATTRIBUTE_KEY).get());
+    }
+
+    private boolean nativeStatusScope(ProxyConnection c,Channel backend) {
+        return c!=null && backend!=null && c.getChannel()==backend
+            && c.getC2P()!=null && preNettyFront(c.getC2P()) && commonScope(c,backend)
+            && backend.isActive() && LegacyHello.local(backend.localAddress(),0)
+            && nativeVersion(c.getClientVersion()) && nativeVersion(c.getServerVersion())
+            && c.getC2pConnectionState()==ConnectionState.STATUS
+            && c.getP2sConnectionState()==ConnectionState.STATUS
+            && c.getGameProfile()==null && c.getLoginHelloPacket()==null;
+    }
+
+    @EventHandler
+    public void onFrontendChannel(Client2ProxyChannelInitializeEvent event) {
+        ViaProxyConfig cfg=ViaProxy.getConfig();
+        if(event.getType()!=ITyped.Type.POST || event.isCancelled() || event.isLegacyPassthrough()
+                || !preNettyConfig(cfg)) return;
+        Channel ch=event.getChannel();
+        var pipe=ch.pipeline();
+        if(pipe.get("encryption")==null || pipe.get("sizer")==null || pipe.get("packet-codec")==null
+                || pipe.get("handler")==null || pipe.get(PreNetty164Status.RAW)!=null
+                || pipe.get(PreNetty164Status.RESPONSE)!=null || ch.attr(PreNetty164Status.SESSION).get()!=null) {
+            event.setCancelled(true);ch.close();return;
+        }
+        int frontend=((InetSocketAddress)cfg.getFrontend().getBindAddress()).getPort();
+        var session=new PreNetty164Status.Session(ch,frontend,()->preNettyFront(ch));
+        ch.attr(PreNetty164Status.SESSION).set(session);
+        pipe.addBefore("encryption",PreNetty164Status.RAW,new PreNetty164Status.Front(session));
+        pipe.addBefore("handler",PreNetty164Status.RESPONSE,new PreNetty164Status.Response(session,()->{
+            ProxyConnection c=ProxyConnection.fromChannel(ch);
+            return c!=null && nativeStatusScope(c,c.getChannel());
+        }));
+    }
+
     @EventHandler
     public void onBackendChannel(Proxy2ServerChannelInitializeEvent event) {
         if (port == 0 || event.getType() != ITyped.Type.POST || event.isCancelled()
@@ -83,6 +158,16 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
         Channel ch = event.getChannel();
         ProxyConnection c = ProxyConnection.fromChannel(ch);
         if (c == null) return;
+        var session=!preNettyStatus || c.getC2P()==null?null:c.getC2P().attr(PreNetty164Status.SESSION).get();
+        if (session!=null && session.waiting()) {
+            if (!preNettyConfig(ViaProxy.getConfig()) || ch.pipeline().get("packet-codec")==null
+                || ch.pipeline().get("handler")==null || ch.pipeline().get(PreNetty164Status.BACKEND)!=null) {
+                session.reject("backend-pipeline");event.setCancelled(true);ch.close();return;
+            }
+            ch.pipeline().addBefore("handler",PreNetty164Status.BACKEND,
+                    new PreNetty164Status.Backend(session,()->nativeStatusScope(c,ch)));
+            return;
+        }
         if (keyBinding && HopKeyBinding.versions(c.getClientVersion(), c.getServerVersion())) {
             // POST is before connection traffic. The official login handler has
             // already been populated by Client2ProxyHandler; preserve its order.

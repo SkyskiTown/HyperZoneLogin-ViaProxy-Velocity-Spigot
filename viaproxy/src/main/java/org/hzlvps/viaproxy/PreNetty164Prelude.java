@@ -5,8 +5,8 @@ import io.netty.buffer.ByteBuf;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Pure first-prelude parser and framing conversion. No channel hook or login
- * acceptance. Exact synthetic loopback 1.6.4 only, not generic old-client support. */
+/** Pure first-prelude parser and framing conversion. Exact synthetic loopback
+ * 1.6.4 only. The runtime status hook never uses the login conversion. */
 final class PreNetty164Prelude {
     enum Kind { NEED_MORE, NOT_TARGET, INVALID, LOGIN, PING }
     record Result(Kind kind, int consumed, String name) {}
@@ -120,10 +120,23 @@ final class PreNetty164Prelude {
         if (result.kind() != Kind.LOGIN && result.kind() != Kind.PING) {
             throw new IllegalArgumentException("not an exact 1.6.4 fixture prelude");
         }
+        return framed(result, fixturePort, 5);
+    }
+
+    /** Status-only route uses native 778, not an advertised 1.6.4 capability. */
+    static byte[] nativeStatusPrelude(ByteBuf input, int fixturePort) {
+        Result result = inspect(input, fixturePort);
+        if (result.kind() != Kind.PING || result.consumed() != input.readableBytes()) {
+            throw new IllegalArgumentException("not an exact single 1.6.4 status request");
+        }
+        return framed(result, fixturePort, 778);
+    }
+
+    private static byte[] framed(Result result, int fixturePort, int protocol) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         varint(body, 0);
-        varint(body, 5); // exact modern 1.7.10 framing path
+        varint(body, protocol);
         string(body, HOST);
         body.write((fixturePort >>> 8) & 0xff);
         body.write(fixturePort & 0xff);
