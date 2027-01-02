@@ -4,6 +4,10 @@ Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity 
 
 **Status: checkpoints 0012-C6K/C6L/C6M/C6N/C6O — prior exact C6J+C6I phase/bridge pair: 234/234 selected isolated real auth/gameplay assertions across 18/18 selected scenarios with both Velocity candidates, nine narrow modern protocol families. New experimental C6J+C6N pair: 34/34 separate genuine 1.6.4 STATUS/security checks (2/2 scenarios; old login deliberately refused) and 80/80 repeated original auth/gameplay assertions (6/6 fresh scenarios; 5, 47/107, 779); not additive to historical 234. Other selected 154/234 remain on the prior pair. C6O 34/34 new offline login/play framing checks, runtime JAR unchanged. Python 164/164; Java core/Velocity 141/141, ViaProxy 146/146 (112 earlier + 34 offline) and peer 42/42. C6L 5/5 separate first-start observations without reproduction; historical stall root cause open. Historical failures retained, 13 pre-Netty gameplay/auth families blocked, zero full 67-family suites accepted, not deployable.**
 
+## C6P experimental original client version / PlaceholderAPI
+
+New opt-in session-bound client version metadata, preserved independently from authorization. Official PlaceholderAPI 2.12.3 is supported by a separate Spigot expansion; it is not a Paper dependency. See [client version and PlaceholderAPI guide](docs/CLIENT-VERSION-PLACEHOLDERAPI.md), [checkpoint](docs/CHECKPOINT-0012-C6P-CLIENT-VERSION.md), and [build evidence](docs/results/0012-c6p-build.md). Experimental only; previous coverage limits, security gates, and non-deployable status remain unchanged.
+
 ## Requirements baseline
 
 | ID | Requirement |
