@@ -18,4 +18,5 @@ cp "$root/LICENSES/GPL-3.0-or-later.txt" "$out/classes/LICENSES/"
 "$java_home/bin/javac" -proc:none --release 25 -encoding UTF-8 -cp "$api:$out/classes" -d "$out/test" @"$out/test.sources"
 "$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.LegacyHelloTest
 "$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.HopKeyBindingTest
+"$java_home/bin/java" -ea -cp "$api:$out/classes:$out/test" org.hzlvps.viaproxy.PreNetty164PreludeTest
 sha256sum "$out/hzlvps-legacy-compatibility.jar"
