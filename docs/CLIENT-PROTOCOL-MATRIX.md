@@ -1,6 +1,6 @@
 # Client protocol inventory and acceptance matrix
 
-**Status: partial isolated protocol evidence (0011-B through 0012-C5); no full family acceptance.** Updated on 2027-01-01 after owner confirmed Minecraft 1.0 as the minimum full-release client. Derived from the official ViaVersion 5.13.2 registry included by ViaProxy 3.5.1, plus thirteen pre-Netty release protocol families (1.0–1.6.4) identified by ViaLegacy 3.1.0. This is 67 distinct protocol families (54 modern + 13 legacy), not 67 verified clients. A numeric ID can occur in different protocol families (e.g., legacy 1.4.2 and modern 1.8.x both use 47); distinguish framing and version type. All ten previous mandatory concrete installations remain mandatory, plus 1.0. Where a range covers multiple releases, initially run the specified mandatory version or a representative released client, then record actual patch verification separately, especially if packet behavior differs. No snapshots, Bedrock, April Fools or pre-1.0 versions are implied.
+**Status: partial isolated protocol evidence (0011-B through 0012-C6K; C6M offline only); nine families with selected auth/gameplay evidence on the exact C6J+C6I pair, no full family acceptance.** Updated on 2027-01-01 after owner confirmed Minecraft 1.0 as the minimum full-release client. Derived from the official ViaVersion 5.13.2 registry included by ViaProxy 3.5.1, plus thirteen pre-Netty release protocol families (1.0–1.6.4) identified by ViaLegacy 3.1.0. This is 67 distinct protocol families (54 modern + 13 legacy), not 67 verified clients. A numeric ID can occur in different protocol families (e.g., legacy 1.4.2 and modern 1.8.x both use 47); distinguish framing and version type. All ten previous mandatory concrete installations remain mandatory, plus 1.0. Where a range covers multiple releases, initially run the specified mandatory version or a representative released client, then record actual patch verification separately, especially if packet behavior differs. No snapshots, Bedrock, April Fools or pre-1.0 versions are implied.
 
 Sources:
 - [ViaProxy 3.5.1 build manifest](https://github.com/ViaVersion/ViaProxy/blob/v3.5.1/build.gradle), blob d7e812747d5664e7fcf073a4c69b16638cf8cda1.
@@ -22,11 +22,11 @@ Sources:
 | 1.5.2 | 61 (pre-Netty) | Representative released client; patch aliases tracked separately | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
 | 1.6.1 | 73 (pre-Netty) | Representative released client; patch aliases tracked separately | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
 | 1.6.2 | 74 (pre-Netty) | Representative released client; patch aliases tracked separately | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
-| 1.6.4 | 78 (pre-Netty) | 1.6.4 | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required |
+| 1.6.4 | 78 (pre-Netty) | 1.6.4 | New adapter inside ViaProxy; cannot use passthrough | BLOCKED: adapter required; C6M test-only prelude proof 24/24 offline, no runtime adapter |
 | 1.7.2-1.7.5 | 4 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | PARTIAL: 1.7.2 status/pong only |
-| 1.7.6-1.7.10 | 5 | 1.7.10 | ViaProxy to selected native Velocity protocol | PARTIAL: C4 original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; full suite open |
-| 1.8.x | 47 | 1.8.9 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 47/107 mixed original 11/11 each candidate on exact C6B experimental artifact; 1.8.9 same-account UUID and actual 45s concurrent 1.9 peer; full suite open |
-| 1.9 | 107 | 1.9 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 47/107 mixed original 11/11 each candidate on exact C6B experimental artifact; 1.9 distinct peer and actual 45s concurrent 1.8.9 client; full suite open |
+| 1.7.6-1.7.10 | 5 | 1.7.10 | ViaProxy to selected native Velocity protocol | PARTIAL: C6K 12/12 each candidate (1.7.10), on exact C6J+C6I artifacts; full suite open |
+| 1.8.x | 47 | 1.8.9 | ViaProxy to selected native Velocity protocol | PARTIAL: C6K mixed 47/107 11/11 each candidate on exact C6J+C6I artifacts; 1.8.9 same-account UUID and actual 45s concurrent 1.9 peer; full suite open |
+| 1.9 | 107 | 1.9 | ViaProxy to selected native Velocity protocol | PARTIAL: C6K mixed 47/107 11/11 each candidate on exact C6J+C6I artifacts; 1.9 distinct peer and actual 45s concurrent 1.8.9 client; full suite open |
 | 1.9.1 | 108 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.9.2 | 109 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.9.3-1.9.4 | 110 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -35,8 +35,8 @@ Sources:
 | 1.11.1-1.11.2 | 316 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12 | 335 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.12.1 | 338 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: C2A original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; full suite open |
-| 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | PARTIAL: C3 original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; full suite open |
+| 1.12.2 | 340 | 1.12.2 | ViaProxy to selected native Velocity protocol | PARTIAL: C6K 12/12 each candidate (1.12.2) on exact C6J+C6I artifacts; full suite open |
+| 1.13 | 393 | 1.13 | ViaProxy to selected native Velocity protocol | PARTIAL: C6K 12/12 each candidate (1.13) on exact C6J+C6I artifacts; full suite open |
 | 1.13.1 | 401 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.13.2 | 404 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.14 | 477 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -56,14 +56,14 @@ Sources:
 | 1.17.1 | 756 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.18-1.18.1 | 757 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.18.2 | 758 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.19 | 759 | 1.19.0 (= 1.19) | ViaProxy to selected native Velocity protocol | PARTIAL: C5 original 12/12 per candidate revalidated on exact C6B experimental artifact in C6E, 12/12 each; signed chat, full suite open |
+| 1.19 | 759 | 1.19.0 (= 1.19) | ViaProxy to selected native Velocity protocol | PARTIAL: C6K 12/12 each candidate (1.19.0) on exact C6J+C6I artifacts; signed chat and full suite open |
 | 1.19.1-1.19.2 | 760 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.19.3 | 761 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.19.4 | 762 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20-1.20.1 | 763 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.2 | 764 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.20.3-1.20.4 | 765 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 1.20.5-1.20.6 | 766 | 1.20.6 only | ViaProxy to selected native Velocity protocol | PARTIAL: exact C6B experimental artifact, C6D 12/12 each across both candidates and 0/350 ms ACK delay (48/48), exact actual localized success receipt after reconfiguration; historical config:125 failures retained, independent first-start stall still open; full suite open |
+| 1.20.5-1.20.6 | 766 | 1.20.6 only | ViaProxy to selected native Velocity protocol | PARTIAL: C6K 12/12 per run across both candidates, normal and 350 ms delay, 48/48 exact C6J+C6I artifacts; correct receipt after reconfiguration, historical first-start stall still open; full suite open |
 | 1.21-1.21.1 | 767 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.2-1.21.3 | 768 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 1.21.4 | 769 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
@@ -75,7 +75,7 @@ Sources:
 | 26.1-26.1.2 | 775 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.2 | 776 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
 | 26.3 | 777 | Representative released client; patch aliases tracked separately | ViaProxy to selected native Velocity protocol | NOT RUN |
-| 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: C6F 17/17 per candidate on exact C6B experimental artifact, wire/status, encrypted-only refusal, actual 45s shared world, phase/bridge exact; full suite open |
+| 26.4 | 778 | 26.4 | ViaProxy to selected native Velocity protocol | PARTIAL: C6K 17/17 each candidate (26.4 native) on exact C6J+C6I artifacts; status/wire and encrypted-only refusal, 45s shared world; full suite open |
 | 26.4.1 | 779 | 26.4.1 | ViaProxy to selected native Velocity protocol | PARTIAL: C6J actual 17/17 each candidate, exact receipt/phase/bridge/keys PASS, 8/8 encrypted hop confirmation; real early-held=1 on 4.4.2. Earlier C6G and C6I failures retained; full suite open |
 
 ## Required suite per family
@@ -142,3 +142,9 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C6J dual-candidate selected 779 actual receipt regression
 [Exact C6J results and next handoff](results/0012-c6j-779-summary.md): 34/34 original, exact receipt timing and phase/bridge/keys all pass, 4.4.2 genuine early capture/release. Nine families now have narrow real evidence across distinct pinned artifacts; only protocol 779 on C6J+C6I exact pair at this checkpoint. Prior eight families must be retested on C6J. No complete family acceptance. Full 67-family evidence, earliest pre-Netty clients, original address, secure ingress, graphical/complete gameplay, mixed continuity, prior first-start stall, external auth and lifecycle remain open.
+
+## 0012-C6K complete previous selected live regression on exact C6J+C6I pair
+[C6K actual consolidated results](results/0012-c6k-summary.md): 200/200 original selected actual assertions (failed=0, blocked=0), 16/16 whole selected scenarios and 48/48 service exits zero. C6J+C6K combined 234/234 selected actual assertions on identical exact own phase/bridge and original core pair, 18/18 selected scenarios; nine modern families (5,47,107,340,393,759,766,778,779). One additional status-only (4), 57 other uncovered/blocked; zero complete C01–C10, no graphical clients or production. Preserve all original failed attempts. Independent first-start stall, complete families, original address, secure ingress, external auth and generalized lifecycle/mixed concurrency remain open.
+
+## 0012-C6M 1.6.4 test-only boundary proof
+[Actual offline proof](results/0012-c6m-prenetty164.md): 24/24 new groups; original 62/62 + peer 42/42 on exact unchanged C6I runtime JAR. No live network hook, old response mapping, or authenticated connection. All 13 pre-Netty families remain blocked, including mandatory 1.0 and 1.6.4.
