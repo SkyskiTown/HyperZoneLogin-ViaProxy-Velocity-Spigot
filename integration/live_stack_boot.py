@@ -110,13 +110,17 @@ class Stack:
         return pathlib.Path(__file__).with_name("ConnectionTrace.java")
     def own_velocity_sha(self):
         return OWN_VELOCITY_SHA
+    def own_spigot_sha(self):
+        return OWN_SPIGOT_SHA
+    def fixture_additions(self):
+        return []
     def phase_opt_in(self):
         return False
     def start(self):
         a=self.a
         if (a.connection_debug or a.backend_debug) and not a.diagnostics: raise RuntimeError("connection debugging requires diagnostics")
         for path,expected,label in [(a.spigot,SPIGOT_SHA,"original-spigot"),(a.velocity,VELOCITY_SHA[a.version],"official-velocity"),
-            (a.hzl,HZL_SHA,"official-hzl"),(a.own_velocity,self.own_velocity_sha(),"own-velocity"),(a.own_spigot,OWN_SPIGOT_SHA,"own-spigot")]:
+            (a.hzl,HZL_SHA,"official-hzl"),(a.own_velocity,self.own_velocity_sha(),"own-velocity"),(a.own_spigot,self.own_spigot_sha(),"own-spigot")]:
             check(sha256(path)==expected,"INPUT "+label+" SHA256="+expected)
         entries=verify_cache(a.hzl,a.cache)
         check(len(entries)==47,"INPUT locked HZL runtime dependencies")
@@ -244,6 +248,7 @@ v-server {{
 """)
             jvm_options=["-Dlog4j2.configurationFile="+str(logconfig)]
             print("DIAGNOSTIC native network DEBUG enabled in private fixture only",flush=True)
+        jvm_options.extend(self.fixture_additions())
         for directory,jar,mem,extra,stop in [(b,a.spigot,"1536M",["nogui"],b"stop\n"),
                                               (v,a.velocity,"768M",[],b"end\n")]:
             with (directory/"server.raw.log").open("wb") as log:
