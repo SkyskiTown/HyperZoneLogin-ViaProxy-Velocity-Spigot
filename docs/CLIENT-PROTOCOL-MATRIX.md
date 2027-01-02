@@ -148,3 +148,6 @@ All selected status checks passed on both candidates: [4.4.1](results/0011-b-nat
 
 ## 0012-C6M 1.6.4 test-only boundary proof
 [Actual offline proof](results/0012-c6m-prenetty164.md): 24/24 new groups; original 62/62 + peer 42/42 on exact unchanged C6I runtime JAR. No live network hook, old response mapping, or authenticated connection. All 13 pre-Netty families remain blocked, including mandatory 1.0 and 1.6.4.
+
+## 0012-C6L separate first-start configuration observations
+[Actual five-probe summary](results/0012-c6l-summary.md): 5/5 strict first-configuration observations on exact C6J+C6I pair, including three 4.4.2 immediate, one 3000 ms 4.4.2 control, one 4.4.1 immediate control. Historical empty-config stall not reproduced; no root cause or fix demonstrated. No passwords or admission, no addition to the 234 auth/gameplay count, no new family acceptance.
