@@ -19,6 +19,7 @@ import net.minecraft.network.protocol.login.ServerboundHelloPacket;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import org.hzlvps.bridge.ForwardingFailure;
 import org.hzlvps.bridge.VerifiedForwarding;
+import org.hzlvps.bridge.ClientVersionMetadata;
 
 /** Runs exclusively on the accepted child channel's event loop. No auth bypass on the server thread. */
 final class ChannelAdmission {
@@ -52,7 +53,7 @@ final class ChannelAdmission {
 
     private ChannelAdmission(BackendListener owner, Channel channel, Connection connection, InetSocketAddress physical) {
         this.owner = owner; this.channel = channel; this.connection = connection; this.physicalPeer = physical;
-        gate = new LoginGate(owner.config(), physical.getAddress(), System::nanoTime);
+        gate = new LoginGate(owner.config(), physical.getAddress(), System::nanoTime,owner.versionMetadata());
     }
 
     private boolean intact() {
@@ -84,7 +85,7 @@ final class ChannelAdmission {
                 LoginWire.Reply reply = LoginWire.reply(frame);
                 LoginGate.Outcome outcome = gate.reply(reply.transaction(), reply.accepted(), reply.payload());
                 if (outcome.next() != null) send(outcome.next());
-                else if (outcome.verified() != null) release(outcome.verified());
+                else if (outcome.verified() != null) release(outcome.verified(),outcome.clientVersion());
                 else reject();
             } catch (ForwardingFailure | IOException | RuntimeException | LinkageError failure) {
                 reject();
@@ -146,7 +147,7 @@ final class ChannelAdmission {
             });
     }
 
-    private void release(VerifiedForwarding profile) {
+    private void release(VerifiedForwarding profile, ClientVersionMetadata.Info metadata) {
         if (!intact() || gate.state() != LoginGate.State.RELEASED || heldHello == null || decodedContext == null
             || connection.getPacketListener() != loginListener || loginListener.connection != connection
             || !heldHello.name().equals(profile.name()) || !heldHello.profileId().equals(profile.uuid())
@@ -166,6 +167,9 @@ final class ChannelAdmission {
         connection.spoofedUUID = profile.uuid();
         connection.spoofedProfile = properties;
         connection.address = address; // forwarded client IP; physical proxy port is not the client port.
+        if(owner.versionMetadata()&&metadata!=null) {
+            channel.attr(VersionRegistry.DATA).set(new VersionRegistry.SessionValue(profile.uuid(),profile.name(),metadata));
+        }
         decodedContext.fireChannelRead(hello);
     }
 
@@ -175,6 +179,7 @@ final class ChannelAdmission {
     }
     private void cleanup() {
         closing = true; cancelDeadline(); gate.close(); heldHello = null;
+        channel.attr(VersionRegistry.DATA).set(null);
         decodedContext = null; loginListener = null;
     }
     private void reject() {

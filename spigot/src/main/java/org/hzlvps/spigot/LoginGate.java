@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.function.LongSupplier;
 import org.hzlvps.bridge.AdmissionAttempt;
 import org.hzlvps.bridge.AdmissionProtocol;
+import org.hzlvps.bridge.ClientVersionMetadata;
 import org.hzlvps.bridge.ForwardingAttempt;
 import org.hzlvps.bridge.ForwardingFailure;
 import org.hzlvps.bridge.ModernForwarding;
@@ -26,6 +27,7 @@ final class LoginGate implements AutoCloseable {
     private final BackendConfig config;
     private final InetAddress actualPeer;
     private final LongSupplier clock;
+    private final boolean versionMetadata;
     private State state = State.NEW;
     private ForwardingAttempt forwarding;
     private AdmissionAttempt admission;
@@ -38,10 +40,13 @@ final class LoginGate implements AutoCloseable {
         Query { payload = payload.clone(); }
         @Override public byte[] payload() { return payload.clone(); }
     }
-    record Outcome(Query next, VerifiedForwarding verified) {}
+    record Outcome(Query next, VerifiedForwarding verified, ClientVersionMetadata.Info clientVersion) {}
 
     LoginGate(BackendConfig config, InetAddress actualPeer, LongSupplier clock) {
-        this.config = config; this.actualPeer = actualPeer; this.clock = clock;
+        this(config,actualPeer,clock,false);
+    }
+    LoginGate(BackendConfig config, InetAddress actualPeer, LongSupplier clock,boolean versionMetadata) {
+        this.config = config; this.actualPeer = actualPeer; this.clock = clock;this.versionMetadata=versionMetadata;
     }
     State state() { return state; }
     Query begin(String name, UUID id) throws ForwardingFailure, IOException {
@@ -75,14 +80,19 @@ final class LoginGate implements AutoCloseable {
                     admission = AdmissionAttempt.begin(metadata, config.target(), id, key.bytes(), TIMEOUT, clock);
                 }
                 state = State.ADMISSION;
-                return new Outcome(new Query(id, AdmissionProtocol.CHANNEL, admission.request()), null);
+                return new Outcome(new Query(id, versionMetadata?ClientVersionMetadata.BACK_CHANNEL:AdmissionProtocol.CHANNEL, admission.request()), null,null);
             }
             if (state == State.ADMISSION) {
-                admission.response(transaction, accepted, payload);
+                // Original challenge proof and verifier are unchanged, even on the new negotiated channel.
+                admission.response(transaction, accepted, versionMetadata?ClientVersionMetadata.backendProof(payload):payload);
+                ClientVersionMetadata.Info info=null;
+                if(versionMetadata)try(var key=new Secret(config.admissionCopy())){
+                    info=ClientVersionMetadata.readBackend(payload,key.bytes());
+                }
                 admission.close(); admission = null;
                 VerifiedForwarding proof = metadata; metadata = null;
                 state = State.RELEASED;
-                return new Outcome(null, proof);
+                return new Outcome(null, proof,info);
             }
             throw new ForwardingFailure(INVALID_STATE);
         } catch (ForwardingFailure | IOException | RuntimeException e) { close(); throw e; }

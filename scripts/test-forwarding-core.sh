@@ -30,4 +30,6 @@ fixture=$(python3 core/src/test/fixtures/generate_forwarding_v1_fixture.py)
 "$java" -cp "$out/main:$out/test" org.hzlvps.bridge.ForwardingCoreTest "$fixture"
 admission_fixture=$(python3 core/src/test/fixtures/generate_admission_v1_fixture.py)
 "$java" -cp "$out/main:$out/test" org.hzlvps.bridge.AdmissionCoreTest "$admission_fixture"
+read -r front back < <(python3 core/src/test/fixtures/generate_version_metadata_fixture.py)
+"$java" -cp "$out/main:$out/test" org.hzlvps.bridge.ClientVersionMetadataTest "$front" "$back"
 sha256sum "$out/forwarding-core.jar"

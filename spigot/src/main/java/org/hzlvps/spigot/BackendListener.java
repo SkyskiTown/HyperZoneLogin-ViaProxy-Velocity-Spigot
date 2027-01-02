@@ -21,14 +21,19 @@ final class BackendListener implements AutoCloseable {
     private static final String INSTALL = "hzlvps_install_child";
     private final ServerConnectionListener server;
     private final BackendConfig config;
+    private final boolean versionMetadata;
     private final List<Channel> parents = new ArrayList<>();
     private final Set<Channel> children = ConcurrentHashMap.newKeySet();
     private volatile boolean active;
 
     BackendListener(ServerConnectionListener server, BackendConfig config) {
-        this.server = server; this.config = config;
+        this(server,config,false);
+    }
+    BackendListener(ServerConnectionListener server,BackendConfig config,boolean versionMetadata){
+        this.server=server;this.config=config;this.versionMetadata=versionMetadata;
     }
     BackendConfig config() { return config; }
+    boolean versionMetadata(){return versionMetadata;}
     boolean isActive() { return active; }
     boolean permits(InetSocketAddress peer) { return peer != null && !peer.isUnresolved() && config.permits(peer.getAddress()); }
 

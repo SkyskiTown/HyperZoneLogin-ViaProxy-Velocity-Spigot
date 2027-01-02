@@ -1,7 +1,7 @@
 {
   "id": "hzlvps-admission",
   "name": "HZLVPS Admission Companion",
-  "version": "0.0.6-phase-receipt-experimental",
+  "version": "0.0.7-version-metadata-experimental",
   "description": "Experimental backend proof responder and opt-in isolated phase compatibility",
   "main": "org.hzlvps.velocity.VelocityAdmissionPlugin",
   "dependencies": [{"id": "hyperzonelogin", "optional": false}]

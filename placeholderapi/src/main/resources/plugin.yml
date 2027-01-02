@@ -1,0 +1,6 @@
+name: HZLVPSVersionPlaceholders
+main: org.hzlvps.spigot.placeholderapi.VersionPlaceholderPlugin
+version: 0.0.1-experimental
+api-version: '26.4'
+depend: [HZLVPSAdmissionBackend, PlaceholderAPI]
+description: Display verified original Minecraft protocol version through PlaceholderAPI

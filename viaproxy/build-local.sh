@@ -8,7 +8,7 @@ expected=d2e5a69bea90e3b5d9e1c8be182070f9af22b008d1ba2ddae998bd3961be660c
 [[ "$(sha256sum "$api" | cut -d' ' -f1)" == "$expected" ]]
 [[ "$("$java_home/bin/javac" -version 2>&1)" == javac\ 25* ]]
 [[ ! -e "$out" ]]; mkdir -p "$out/classes" "$out/test"
-find "$root/viaproxy/src/main/java" -name '*.java' -print | sort > "$out/main.sources"
+{ find "$root/viaproxy/src/main/java" -name '*.java' -print; printf '%s\n' "$root/core/src/main/java/org/hzlvps/bridge/ClientVersionMetadata.java" "$root/core/src/main/java/org/hzlvps/bridge/VersionMetadataKey.java"; } | sort > "$out/main.sources"
 find "$root/viaproxy/src/test/java" -name '*.java' -print | sort > "$out/test.sources"
 "$java_home/bin/javac" -proc:none --release 25 -encoding UTF-8 -cp "$api" -d "$out/classes" @"$out/main.sources"
 cp "$root/viaproxy/src/main/resources/viaproxy.yml" "$out/classes/"

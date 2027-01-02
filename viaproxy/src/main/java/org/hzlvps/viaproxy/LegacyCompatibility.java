@@ -23,6 +23,8 @@ import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import net.raphimc.viaproxy.proxy.packethandler.LoginPacketHandler;
 
 import java.util.UUID;
+import org.hzlvps.bridge.VersionMetadataKey;
+import java.nio.file.Path;
 import java.net.InetSocketAddress;
 
 /**
@@ -34,6 +36,7 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
     private volatile int port;
     private volatile boolean keyBinding;
     private volatile boolean preNettyStatus;
+    private volatile VersionMetadataKey versionKey;
 
     @Override public void onEnable() {
         // Explicit isolated fixture opt-in; no default or permissive fallback.
@@ -48,6 +51,11 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
         port = candidate;
         keyBinding = "true".equals(System.getProperty("hzlvps.keyBinding.fixtureOnly", ""));
         preNettyStatus = "true".equals(System.getProperty("hzlvps.preNetty164.statusFixtureOnly", ""));
+        String versionPath=System.getProperty("hzlvps.versionMetadata.keyFile", "");
+        if(!versionPath.isBlank()) {
+            try {versionKey=VersionMetadataKey.load(Path.of(versionPath));System.out.println("HZLVPS_VERSION frontend enabled loopback fixture only");}
+            catch(Exception refused){System.out.println("HZLVPS_VERSION frontend disabled invalid key");}
+        }
         ViaProxy.EVENT_MANAGER.register(this);
         if (keyBinding) System.out.println("HZLVPS_KEY_BINDING enabled loopback fixture only");
         if (preNettyStatus) System.out.println("HZLVPS_164_STATUS requested loopback fixture only");
@@ -57,6 +65,7 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
     @Override public void onDisable() {
         keyBinding = false;
         preNettyStatus = false;
+        var key=versionKey;versionKey=null;if(key!=null)key.close();
         port = 0;
         ViaProxy.EVENT_MANAGER.unregister(this);
     }
@@ -167,6 +176,13 @@ public final class LegacyCompatibility extends ViaProxyPlugin {
             ch.pipeline().addBefore("handler",PreNetty164Status.BACKEND,
                     new PreNetty164Status.Backend(session,()->nativeStatusScope(c,ch)));
             return;
+        }
+        var metadataKey=versionKey;
+        if(metadataKey!=null && nativeVersion(c.getServerVersion()) && ch.pipeline().get("via-codec")!=null
+                && ch.pipeline().get(VersionQueryHandler.NAME)==null) {
+            ch.pipeline().addBefore("via-codec",VersionQueryHandler.NAME,new VersionQueryHandler(c,metadataKey,
+                    ()->versionKey==metadataKey && commonScope(c,ch) && LegacyHello.local(ch.localAddress(),0)
+                    && LegacyHello.local(c.getC2P().localAddress(),0)));
         }
         if (keyBinding && HopKeyBinding.versions(c.getClientVersion(), c.getServerVersion())) {
             // POST is before connection traffic. The official login handler has

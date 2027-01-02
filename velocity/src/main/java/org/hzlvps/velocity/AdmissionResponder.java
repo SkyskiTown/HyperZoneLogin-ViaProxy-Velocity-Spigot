@@ -9,6 +9,7 @@ import com.velocitypowered.proxy.VelocityServer;
 import java.io.IOException;
 import java.util.Arrays;
 import org.hzlvps.bridge.AdmissionProtocol;
+import org.hzlvps.bridge.ClientVersionMetadata;
 import org.hzlvps.bridge.ForwardingFailure;
 
 /** Sole handler of our private backend login-message channel. No client signing endpoint. */
@@ -16,7 +17,12 @@ final class AdmissionResponder {
     private AdmissionResponder() {}
 
     static void handle(ServerLoginPluginMessageEvent event, ProxyServer proxy, AdmissionConfig config) {
-        if (!AdmissionProtocol.CHANNEL.equals(event.getIdentifier().getId())) return;
+        handle(event,proxy,config,null);
+    }
+
+    static void handle(ServerLoginPluginMessageEvent event, ProxyServer proxy, AdmissionConfig config,VersionSessions versions) {
+        boolean versionChannel=ClientVersionMetadata.BACK_CHANNEL.equals(event.getIdentifier().getId());
+        if (!versionChannel&&!AdmissionProtocol.CHANNEL.equals(event.getIdentifier().getId())) return;
         var unknown = ServerLoginPluginMessageEvent.ResponseResult.unknown();
         event.setResult(unknown);
         if (config == null || !(proxy instanceof VelocityServer runtime)) return;
@@ -40,6 +46,10 @@ final class AdmissionResponder {
                 || proxy.getServer(config.target()).orElse(null) != registration
                 || !config.matches(connection.getServerInfo())
                 || runtime.getConfiguration().getPlayerInfoForwardingMode() != PlayerInfoForwarding.MODERN) return;
+            if(versionChannel&&versions!=null){
+                var info=versions.lookup(player);
+                if(info!=null){proof=ClientVersionMetadata.appendBackend(proof,info,key);System.out.println("HZLVPS_VERSION backend bound");}
+            }
             event.setResult(ServerLoginPluginMessageEvent.ResponseResult.reply(proof));
         } catch (ForwardingFailure | IOException | RuntimeException | LinkageError rejected) {
             // No keys, account identifiers, credentials or payloads in logs.

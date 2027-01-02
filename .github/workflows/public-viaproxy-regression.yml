@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'viaproxy/**'
+      - 'core/src/main/java/org/hzlvps/bridge/ClientVersionMetadata.java'
+      - 'core/src/main/java/org/hzlvps/bridge/VersionMetadataKey.java'
       - '.github/workflows/public-viaproxy-regression.yml'
 permissions:
   contents: read

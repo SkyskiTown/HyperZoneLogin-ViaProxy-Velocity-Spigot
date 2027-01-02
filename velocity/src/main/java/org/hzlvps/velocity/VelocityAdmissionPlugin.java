@@ -5,6 +5,13 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.player.ServerLoginPluginMessageEvent;
+import com.velocitypowered.api.event.connection.PreLoginEvent;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
+import org.hzlvps.bridge.VersionMetadataKey;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.security.MessageDigest;
+import java.util.Arrays;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
@@ -23,6 +30,7 @@ public final class VelocityAdmissionPlugin {
     private final Logger logger;
     private AdmissionConfig config;
     private volatile boolean isolatedPhase;
+    private volatile VersionSessions versions;
 
     @Inject
     public VelocityAdmissionPlugin(ProxyServer proxy, @DataDirectory Path directory, Logger logger) {
@@ -34,6 +42,7 @@ public final class VelocityAdmissionPlugin {
     @Subscribe
     public synchronized void initialize(ProxyInitializeEvent event) {
         isolatedPhase = false;
+        closeVersions();
         if (config != null) { config.close(); config = null; }
         try {
             String version = proxy.getVersion().getVersion();
@@ -61,6 +70,17 @@ public final class VelocityAdmissionPlugin {
                 throw refused;
             }
             config = candidate;
+            Path versionPath=directory.resolve("version-metadata.key");
+            if(Files.exists(versionPath,LinkOption.NOFOLLOW_LINKS)) {
+                VersionMetadataKey vk=null;byte[] v=null, a=null;
+                try {
+                    vk=VersionMetadataKey.load(versionPath);v=vk.copy();
+                    byte[] f=runtime.getConfiguration().getForwardingSecret();a=candidate.keyCopy(f);
+                    if(MessageDigest.isEqual(v,a)||MessageDigest.isEqual(v,f))throw new IllegalArgumentException("key reuse");
+                    versions=new VersionSessions(vk);vk=null;logger.info("HZLVPS_VERSION enabled loopback only");
+                } catch(Exception refused){logger.warn("HZLVPS_VERSION disabled invalid key");}
+                finally{if(vk!=null)vk.close();if(v!=null)Arrays.fill(v,(byte)0);if(a!=null)Arrays.fill(a,(byte)0);}
+            }
             if (isolatedPhase) logger.info("HZLVPS_PHASE enabled isolated loopback only");
             logger.info("Experimental admission proof responder initialized; backend/world admission not validated");
         } catch (Exception | LinkageError refused) {
@@ -74,14 +94,23 @@ public final class VelocityAdmissionPlugin {
         return EventTask.resumeWhenComplete(IsolatedPhaseCompatibility.install(event.getChannel(), logger));
     }
 
+    @Subscribe
+    public void preLoginVersion(PreLoginEvent event) {var v=versions;if(v!=null)v.request(event);}
+
+    @Subscribe
+    public void disconnectVersion(DisconnectEvent event) {var v=versions;if(v!=null)v.disconnect(event.getPlayer());}
+
+    private void closeVersions(){var v=versions;versions=null;if(v!=null)v.close();}
+
     @Subscribe(priority = Short.MIN_VALUE)
     public synchronized void loginQuery(ServerLoginPluginMessageEvent event) {
-        AdmissionResponder.handle(event, proxy, config);
+        AdmissionResponder.handle(event, proxy, config, versions);
     }
 
     @Subscribe
     public synchronized void shutdown(ProxyShutdownEvent event) {
         isolatedPhase = false;
+        closeVersions();
         if (config != null) { config.close(); config = null; }
     }
 }
