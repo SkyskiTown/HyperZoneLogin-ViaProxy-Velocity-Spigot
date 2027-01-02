@@ -6,7 +6,7 @@ Independent compatibility bridge project for HyperZoneLogin, ViaProxy, Velocity 
 
 ## C6P experimental original client version / PlaceholderAPI
 
-New opt-in session-bound client version metadata, preserved independently from authorization. Official PlaceholderAPI 2.12.3 is supported by a separate Spigot expansion; it is not a Paper dependency. See [client version and PlaceholderAPI guide](docs/CLIENT-VERSION-PLACEHOLDERAPI.md), [checkpoint](docs/CHECKPOINT-0012-C6P-CLIENT-VERSION.md), and [build evidence](docs/results/0012-c6p-build.md). Experimental only; previous coverage limits, security gates, and non-deployable status remain unchanged.
+New opt-in session-bound client version metadata, preserved independently from authorization. Official PlaceholderAPI 2.12.3 is supported by a separate Spigot expansion; it is not a Paper dependency. See [client version and PlaceholderAPI guide](docs/CLIENT-VERSION-PLACEHOLDERAPI.md), [checkpoint](docs/CHECKPOINT-0012-C6P-CLIENT-VERSION.md), and [build evidence](docs/results/0012-c6p-build.md), and [actual live evidence](docs/results/0012-c6p-live.md). Six selected good-key original regression scenarios 80/80, exact metadata/old-STATUS controls 6/6; three real PAPI scenarios exact (7/7 joined-player replacements; 7/7 stale-session unknown; 3/3 startup null/unsupported checks). Initial console-reporting fixture failure retained separately, corrected and rerun. Experimental only; previous coverage limits, security gates, and non-deployable status remain unchanged.
 
 ## Requirements baseline
 
